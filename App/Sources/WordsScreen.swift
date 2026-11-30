@@ -1,0 +1,128 @@
+import SwiftUI
+import DictationCore
+
+/// "My words": names and special words that must be spelled exactly right.
+struct WordsScreen: View {
+    @EnvironmentObject var store: Store
+    @State private var editing: Word?
+
+    private var colour: Color { Part.words.colour }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button {
+                editing = Word(text: "")
+            } label: {
+                Label("Add word", systemImage: "plus").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MainButtonStyle(colour: colour))
+            .accessibilityIdentifier("addWord")
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+
+            List {
+                ForEach(store.library.liveWords) { word in
+                    Button { editing = word } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(word.text).font(.body).foregroundStyle(.primary)
+                            if !word.heardAs.isEmpty {
+                                Text("Heard as: " + word.heardAs.joined(separator: ", "))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .accessibilityIdentifier("wordsList")
+            .overlay {
+                if store.library.liveWords.isEmpty {
+                    Text("No words yet. Add names and special words it must spell right.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(24)
+                }
+            }
+        }
+        .navigationTitle(Part.words.title)
+        .sheet(item: $editing) { word in
+            WordEditor(word: word).environmentObject(store)
+        }
+    }
+}
+
+struct WordEditor: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    let original: Word
+    @State private var text: String
+    @State private var heardAs: String
+
+    init(word: Word) {
+        original = word
+        _text = State(initialValue: word.text)
+        _heardAs = State(initialValue: word.heardAs.joined(separator: ", "))
+    }
+
+    private var isExisting: Bool { store.library.words.contains { $0.id == original.id && !$0.removed } }
+    private var colour: Color { Part.words.colour }
+
+    private func save() {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        var word = original
+        word.text = clean
+        word.heardAs = heardAs.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        store.save(word)
+        dismiss()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PartHeading(text: isExisting ? "Edit word" : "New word", colour: colour)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Word").font(.caption).foregroundStyle(.secondary)
+                TextField("Spelled exactly as it should be written", text: $text)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("wordEditor.word")
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Heard as (optional)").font(.caption).foregroundStyle(.secondary)
+                TextField("Several spellings, separated by commas", text: $heardAs)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("wordEditor.heardAs")
+                Text("What the listening writes by mistake, for example “lind quist”.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if isExisting {
+                Button("Remove", role: .destructive) {
+                    store.remove(original)
+                    dismiss()
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.red)
+                .font(.subheadline)
+                .accessibilityIdentifier("wordEditor.remove")
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                    .buttonStyle(SideButtonStyle(colour: colour))
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("wordEditor.cancel")
+                Button { save() } label: { Text("Save").frame(maxWidth: .infinity) }
+                    .buttonStyle(MainButtonStyle(colour: colour))
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("wordEditor.save")
+            }
+        }
+        .padding(14)
+        .macSheetSize()
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+}

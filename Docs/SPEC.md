@@ -1,0 +1,102 @@
+# AMS Dictation Companion 0.1 — specification
+
+Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
+
+## 1. What it does
+- You speak; tidy text comes out.
+- Everything runs on the device: Apple's own listening and Apple's on-device writing help.
+- Nothing is sent to the internet. The voice recording is never kept.
+
+## 2. Dictate on the Mac
+- Hold the hold key while you speak; let go and the text lands where the cursor is, in any app.
+- The hold key starts as the Globe key; Settings can change it to Globe, Right Option, Right Command or Right Control.
+- Tap the key twice to lock it on for long texts; tap once more to stop.
+- Escape cancels.
+- While holding (or locked): tap Shift to change the style; tap Control to change the language.
+- The Mac asks once for three permissions: Microphone; Input Monitoring (to notice the hold key); Accessibility (to insert the text).
+- If the app may not insert text (permission missing), the text is put on the clipboard.
+- The app lives in the menu bar (microphone mark; red while it listens) and has a window.
+
+## 3. The pill
+- A small dark pill at the bottom of the screen, shown while listening.
+- It shows the sound (moving bars), the language (AUTO, EN, SV, DE) and the style, and the words "⇧ style · ⌃ language".
+- A lock mark in the pill means the key is locked on.
+- When the text went to the clipboard, the pill says "Copied — press ⌘V".
+
+## 4. Dictate on iPhone and iPad
+- A page "Dictate" in the app.
+- A big round microphone button: tap to start, tap to stop.
+- Then the text, with Copy and Share.
+- A keyboard for other apps comes in 0.2.
+
+## 5. Languages
+- English, Svenska, Deutsch, or Automatic (listens in all three and keeps the one that fits).
+- One language per dictation.
+- Mixing languages inside one sentence is not promised.
+
+## 6. Styles
+- Tidied: your own words, no "um", commas and full stops.
+- Short: for messages.
+- Polite: for mail.
+- Notes: bullet points.
+- As spoken: every word.
+- On the Mac the style is picked by the app you are in: Mail is Polite, Messages is Short, Notes is Notes, all other apps are Tidied.
+- The page "Styles" lists the apps and lets you change each.
+
+## 7. My words
+- Names and special words it must spell right.
+- Each has optional "heard as" spellings that get replaced by the word.
+
+## 8. Short phrases
+- Say a short name (for example "my address") and get the long text.
+
+## 9. Spoken commands
+| English | Svenska | Deutsch |
+|---|---|---|
+| new line | ny rad | neue Zeile |
+| new paragraph | nytt stycke | neuer Absatz |
+| scratch that | stryk det | streich das |
+
+## 10. Texts
+- Everything you dictated, newest first.
+- Kept 30 days.
+- On all your devices through iCloud.
+- Each row can be copied again (Copy) or Remove.
+
+## 11. Settings
+- Hold key, language, start at login (Mac), permissions (Mac), How it works, What's new, version number.
+- How it works has a part "Signs in this app".
+
+## 12. Colours of the parts
+Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, Settings indigo. Never teal.
+
+## 13. Signs
+| Sign | Meaning |
+|---|---|
+| Red microphone in the menu bar | Listening |
+| Pill with moving bars | Listening |
+| Lock mark in the pill | Locked on |
+| Orange dot on a Settings permission row | Permission missing |
+| Green tick on a Settings permission row | Permission given |
+| Two letters EN, SV or DE on a text row | Its language |
+
+## Not in 0.1
+- A keyboard for iPhone and iPad: 0.2.
+- An optional internet service: 0.3.
+- Mixing languages inside one sentence.
+
+## How 0.1 is made (technical notes)
+- **Listening:** Apple's Speech framework on the device. English (`en-GB`) and German (`de-DE`) use `SpeechTranscriber`; Swedish (`sv-SE`) is only known to `DictationTranscriber`, so Swedish uses that one (checked on a Mac with macOS 26.6 on 30 November 2026). The voice is recorded into a short sound file in the temporary folder, read by `SpeechAnalyzer(inputAudioFile:)`, and removed right after. Each language needs Apple's language pack once (`AssetInventory`); Settings and the Dictate page show "Get language pack" when one is missing.
+- **Automatic language:** the same sound is heard once per ready language, at the same time. Each listener reports how sure it was (the average word confidence). Measured: about 0.9 for the right language, under 0.5 for a wrong one. `LanguagePick.pick` keeps the surest one (a little weight for how well the text reads as its language, a small head start for the language used last). If the best is under 0.6 sure, nothing is written and the app says "I could not make that out".
+- **Tidying:** first by rule (`Rules.tidy`: scratch that, filler sounds per language, My words, new line / new paragraph, spaces and capitals). Then, for every style but As spoken, Apple's on-device writing help (`FoundationModels`, `LanguageModelSession`) rewrites the text; it is woken up when the listening starts and gets 5 seconds. Its answer is used only if `Styles.accepts` passes: about the same length, at least 70–80 % of its longer words come from the original, at least 50–60 % of the original's longer words are still there, no "Sure / Here is / Subject:" opening, a question stays a question. Otherwise the rule-tidied text is used. Short phrases are put in last, so they are never rewritten.
+- **Mac hold key:** a listen-only keyboard watch (`CGEvent.tapCreate`, needs Input Monitoring). It never changes what is typed. The microphone goes on 0.18 seconds after the key goes down, so a tap or a shortcut with that key never switches it on. A press under 0.3 seconds is a tap; a second tap within 0.4 seconds locks on (`KeyGesture`).
+- **Mac insert:** the text is put on the clipboard, ⌘V is sent (`CGEvent.post`, needs Accessibility), and one second later the clipboard gets back what it held before. Without Accessibility the text stays on the clipboard and the pill says "Copied — press ⌘V".
+- **Styles page:** on the Mac only (iPhone and iPad cannot know which app the text goes to; there the style is picked on the Dictate page).
+- **Data:** one file `Documents/dictation.json` in the iCloud container `iCloud.com.schabbauer.AMSDictationCompanion`, merged per record, with a local copy and daily safety copies on each device (`App/Sources/Store.swift`, ported from AMS Health Mgt's safe store).
+- **Not tried on real devices in 0.1:** the hold key, the insert and the microphone on a real Mac with the three permissions given; the iPhone and iPad page with a real voice; iCloud between two devices.
+
+## Pictures and look checks
+- iPhone and iPad: `xcrun simctl launch <sim> com.schabbauer.AMSDictationCompanion -sample -part:<dictate|texts|words|phrases|settings> [-listening] [-show:guide|news]`, then `simctl io screenshot`.
+- Mac: build a look-only copy under its own bundle id without the sandbox (`PRODUCT_BUNDLE_IDENTIFIER=com.schabbauer.AMSDictationCompanion.lookcheck CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=""`), then `Tools/mac-picture.sh <app> <out.png> -day|-night -part:<part> [-pillDemo:listening|locked|working|copied]`. It opens behind the owner's work and closes again.
+- `Tools/guide-pictures.py <folder>` shrinks pictures named `guide-<what>-light|dark.png` into the asset catalogue; `Guide.parts` names them without the `-light` / `-dark` ending.
+- `-sample` uses invented data in memory: nothing is read or written, no microphone, no keyboard watch.

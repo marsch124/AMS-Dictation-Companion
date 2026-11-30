@@ -1,0 +1,451 @@
+#if os(macOS)
+import SwiftUI
+import AppKit
+import AVFoundation
+import ServiceManagement
+import DictationCore
+
+// Everything that only the Mac has: the hold key, the pill at the bottom of the screen,
+// putting the text where the cursor is, and the three permissions that takes.
+
+/// The key you hold to dictate.
+enum HoldKey: String, CaseIterable, Identifiable {
+    case globe, rightOption, rightCommand, rightControl
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .globe: return "Globe key (fn)"
+        case .rightOption: return "Right Option ⌥"
+        case .rightCommand: return "Right Command ⌘"
+        case .rightControl: return "Right Control ⌃"
+        }
+    }
+    /// Short, for the sentence on the Dictate page.
+    var short: String {
+        switch self {
+        case .globe: return "the Globe key (fn)"
+        case .rightOption: return "the right Option key ⌥"
+        case .rightCommand: return "the right Command key ⌘"
+        case .rightControl: return "the right Control key ⌃"
+        }
+    }
+    var keyCode: Int64 {
+        switch self { case .globe: return 63; case .rightOption: return 61; case .rightCommand: return 54; case .rightControl: return 62 }
+    }
+    /// Is this key down, going by the flags of a "modifier keys changed" event?
+    func isDown(_ flags: CGEventFlags) -> Bool {
+        switch self {
+        case .globe: return flags.contains(.maskSecondaryFn)
+        case .rightOption: return flags.rawValue & 0x40 != 0
+        case .rightCommand: return flags.rawValue & 0x10 != 0
+        case .rightControl: return flags.rawValue & 0x2000 != 0
+        }
+    }
+}
+
+/// The three things macOS must allow. Each is asked for once; the owner can change them in System Settings.
+enum Permission: String, CaseIterable, Identifiable {
+    case microphone, keys, insert
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .microphone: return "Microphone"
+        case .keys: return "Input Monitoring"
+        case .insert: return "Accessibility"
+        }
+    }
+    var why: String {
+        switch self {
+        case .microphone: return "To hear you."
+        case .keys: return "To notice the hold key in any app."
+        case .insert: return "To put the text where your cursor is."
+        }
+    }
+    var isGiven: Bool {
+        switch self {
+        case .microphone: return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        case .keys: return CGPreflightListenEventAccess()
+        case .insert: return CGPreflightPostEventAccess()
+        }
+    }
+    /// Asks macOS (it shows its own question the first time), then opens the right page of System Settings.
+    func ask() {
+        switch self {
+        case .microphone:
+            if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+                AVCaptureDevice.requestAccess(for: .audio) { _ in }
+                return
+            }
+        case .keys:
+            if CGRequestListenEventAccess() { return }
+        case .insert:
+            if CGRequestPostEventAccess() { return }
+        }
+        let pane: String
+        switch self {
+        case .microphone: pane = "Privacy_Microphone"
+        case .keys: pane = "Privacy_ListenEvent"
+        case .insert: pane = "Privacy_Accessibility"
+        }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+
+/// Watches the keyboard without changing anything that is typed (listen only).
+final class KeyTap {
+    enum Event { case hold(Bool), shift, control, key(Int64) }
+
+    var holdKey: HoldKey = .globe
+    /// Called on the main thread.
+    var onEvent: ((Event) -> Void)?
+    private var port: CFMachPort?
+    private var holdIsDown = false
+
+    var isRunning: Bool { port != nil }
+
+    func start() -> Bool {
+        if port != nil { return true }
+        guard CGPreflightListenEventAccess() else { return false }
+        let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
+        let callback: CGEventTapCallBack = { _, type, event, info in
+            if let info {
+                Unmanaged<KeyTap>.fromOpaque(info).takeUnretainedValue().handle(type: type, event: event)
+            }
+            return Unmanaged.passUnretained(event)
+        }
+        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
+                                           eventsOfInterest: CGEventMask(mask), callback: callback,
+                                           userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return false }
+        self.port = port
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: port, enable: true)
+        return true
+    }
+
+    private func handle(type: CGEventType, event: CGEvent) {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let port { CGEvent.tapEnable(tap: port, enable: true) }
+            return
+        }
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
+        if type == .keyDown {
+            if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { onEvent?(.key(code)) }
+            return
+        }
+        guard type == .flagsChanged else { return }
+        let flags = event.flags
+        if code == holdKey.keyCode {
+            let down = holdKey.isDown(flags)
+            if down != holdIsDown {
+                holdIsDown = down
+                onEvent?(.hold(down))
+            }
+        } else if code == 56 || code == 60 {
+            if flags.contains(.maskShift) { onEvent?(.shift) }
+        } else if code == 59 || code == 62 {
+            if flags.contains(.maskControl) { onEvent?(.control) }
+        }
+    }
+}
+
+/// Puts the text where the cursor is: on the clipboard, then ⌘V, then the old clipboard comes back.
+enum Inserter {
+    /// True when the text was pasted; false when it is only on the clipboard (Accessibility not given).
+    static func insert(_ text: String) -> Bool {
+        let board = NSPasteboard.general
+        let before = board.string(forType: .string)
+        board.clearContents()
+        board.setString(text, forType: .string)
+        guard CGPreflightPostEventAccess() else { return false }
+        let source = CGEventSource(stateID: .combinedSessionState)
+        let down = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: true)
+        let up = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: false)
+        down?.flags = .maskCommand
+        up?.flags = .maskCommand
+        down?.post(tap: .cgSessionEventTap)
+        up?.post(tap: .cgSessionEventTap)
+        // Give the other app a second to read the clipboard, then put back what was there before.
+        let count = board.changeCount
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard board.changeCount == count, let before else { return }
+            board.clearContents()
+            board.setString(before, forType: .string)
+        }
+        return true
+    }
+}
+
+/// What the pill shows.
+enum PillState: Equatable {
+    case listening, working
+    /// A short word after the work: "Copied — press ⌘V", or what went wrong.
+    case note(String)
+}
+
+/// The small dark pill at the bottom of the screen.
+struct PillView: View {
+    var state: PillState
+    var level: Float
+    var locked: Bool
+    var language: String
+    var style: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            switch state {
+            case .listening:
+                if locked {
+                    Image(systemName: "lock.fill").font(.caption).foregroundStyle(.white)
+                        .accessibilityLabel("Locked on")
+                }
+                LevelBars(level: level)
+                Text(language).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.75))
+                Text(style).font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text("⇧ style · ⌃ language").font(.caption).foregroundStyle(.white.opacity(0.6))
+            case .working:
+                ProgressView().controlSize(.small).colorScheme(.dark)
+                Text("Writing…").font(.callout.weight(.semibold)).foregroundStyle(.white)
+            case .note(let words):
+                Text(words).font(.callout.weight(.semibold)).foregroundStyle(.white)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 36)
+        .background(Color(white: 0.11), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pill")
+    }
+}
+
+/// Five bars that move with the voice.
+struct LevelBars: View {
+    var level: Float
+    private let shape: [CGFloat] = [0.45, 0.8, 1.0, 0.7, 0.4]
+    var body: some View {
+        HStack(alignment: .center, spacing: 3) {
+            ForEach(0..<5, id: \.self) { i in
+                Capsule().fill(.white)
+                    .frame(width: 3, height: max(4, 22 * CGFloat(level) * shape[i]))
+            }
+        }
+        .frame(height: 22)
+        .animation(.easeOut(duration: 0.12), value: level)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The pill's own little window: floats over everything, never takes the keyboard, lets clicks through.
+@MainActor
+final class PillWindow {
+    private var panel: NSPanel?
+
+    func show<Content: View>(_ content: Content) {
+        let size = NSSize(width: 460, height: 60)
+        let panel = self.panel ?? {
+            let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+            p.isOpaque = false
+            p.backgroundColor = .clear
+            p.hasShadow = false
+            p.level = .statusBar
+            p.ignoresMouseEvents = true
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+            p.hidesOnDeactivate = false
+            self.panel = p
+            return p
+        }()
+        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height))
+        // On the screen the mouse is on, in the middle, a little above the bottom edge.
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+        if let area = screen?.visibleFrame {
+            panel.setFrame(NSRect(x: area.midX - size.width / 2, y: area.minY + 18, width: size.width, height: size.height), display: true)
+        }
+        panel.orderFrontRegardless()
+    }
+
+    func hide() { panel?.orderOut(nil) }
+}
+
+/// Joins the hold key, the pill, the dictation and the inserting.
+@MainActor
+final class MacController: ObservableObject {
+    @Published var holdKey: HoldKey {
+        didSet { UserDefaults.standard.set(holdKey.rawValue, forKey: "holdKey"); tap.holdKey = holdKey }
+    }
+    /// Is the keyboard being watched (Input Monitoring given and the watch running)?
+    @Published private(set) var watching = false
+    /// Changes whenever the permissions are looked at again, so the screens redraw.
+    @Published private(set) var permissionsChecked = Date()
+    @Published var startsAtLogin: Bool = SMAppService.mainApp.status == .enabled
+
+    private let dictation: Dictation
+    private let store: Store
+    private let tap = KeyTap()
+    private let pill = PillWindow()
+    private var gesture = KeyGesture()
+    private var pendingStart: DispatchWorkItem?
+    private var pillState: PillState?
+    private var watchers: [Any] = []
+    private var timer: Timer?
+
+    init(dictation: Dictation, store: Store) {
+        self.dictation = dictation
+        self.store = store
+        holdKey = UserDefaults.standard.string(forKey: "holdKey").flatMap(HoldKey.init(rawValue:)) ?? .globe
+        tap.holdKey = holdKey
+    }
+
+    func start() {
+        guard !Launch.sample else { return }
+        tap.onEvent = { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+        }
+        watching = tap.start()
+        // Permissions can be given at any time in System Settings: look again every few seconds.
+        timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if !self.watching { self.watching = self.tap.start() }
+                self.permissionsChecked = Date()
+            }
+        }
+        // The pill follows the dictation.
+        watchers.append(dictation.objectWillChange.sink { [weak self] in
+            DispatchQueue.main.async { self?.redrawPill() }
+        })
+    }
+
+    func setStartsAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {}
+        startsAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    // MARK: Keys
+
+    private func handle(_ event: KeyTap.Event) {
+        let now = ProcessInfo.processInfo.systemUptime
+        switch event {
+        case .hold(let down):
+            perform(gesture.handle(down ? .down : .up, at: now))
+        case .key(let code):
+            guard gesture.isListening else { return }
+            perform(gesture.handle(code == 53 ? .escape : .otherKey, at: now))
+        case .shift:
+            if dictation.isListening { dictation.style = dictation.style.next }
+        case .control:
+            // The right Control key cannot change the language while it is the hold key itself.
+            if dictation.isListening, holdKey != .rightControl { dictation.language = dictation.language.next }
+        }
+    }
+
+    private func perform(_ actions: [KeyGesture.Action]) {
+        for action in actions {
+            switch action {
+            case .start:
+                // Wait a moment before the microphone goes on, so a quick tap of the key
+                // (or the key used in a shortcut) never switches it on at all.
+                let locking = actions.contains(.lock)
+                pendingStart?.cancel()
+                let work = DispatchWorkItem { [weak self] in self?.beginListening() }
+                pendingStart = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + (locking ? 0 : 0.18), execute: work)
+            case .lock:
+                dictation.locked = true
+            case .cancel:
+                pendingStart?.cancel()
+                pendingStart = nil
+                dictation.cancel()
+                dictation.locked = false
+                setPill(nil)
+            case .deliver:
+                pendingStart?.cancel()
+                pendingStart = nil
+                deliver()
+            }
+        }
+    }
+
+    private func beginListening() {
+        pendingStart = nil
+        let front = NSWorkspace.shared.frontmostApplication
+        let own = front?.bundleIdentifier == Bundle.main.bundleIdentifier
+        let bundleID = own ? nil : front?.bundleIdentifier
+        let name = own ? "" : (front?.localizedName ?? "")
+        if let bundleID, !name.isEmpty { SeenApps.note(bundleID: bundleID, name: name) }
+        let style = Styles.style(forBundleID: bundleID, chosen: store.library.appStyles)
+        let wantsLock = gesture.isLocked
+        Task {
+            let started = await dictation.start(style: style, app: name)
+            if started {
+                dictation.locked = wantsLock && gesture.isLocked
+                if !gesture.isListening {
+                    // The key was let go while macOS was still asking for the microphone.
+                    dictation.cancel()
+                    setPill(nil)
+                } else {
+                    setPill(.listening)
+                }
+            } else if case .failed(let why) = dictation.phase {
+                note(why)
+                dictation.clearFailure()
+            }
+        }
+    }
+
+    private func deliver() {
+        guard dictation.isListening else { setPill(nil); return }
+        setPill(.working)
+        Task {
+            let entry = await dictation.finish()
+            if let entry {
+                if Inserter.insert(entry.text) {
+                    setPill(nil)
+                } else {
+                    note("Copied — press ⌘V")
+                }
+            } else if case .failed(let why) = dictation.phase {
+                note(why)
+                dictation.clearFailure()
+            } else {
+                note("Nothing heard")
+            }
+        }
+    }
+
+    // MARK: Pill
+
+    private func note(_ words: String) {
+        setPill(.note(words))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            if self?.pillState == .note(words) { self?.setPill(nil) }
+        }
+    }
+
+    private func setPill(_ state: PillState?) {
+        pillState = state
+        redrawPill()
+    }
+
+    private func redrawPill() {
+        guard let pillState else { pill.hide(); return }
+        pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
+                           language: dictation.language.short, style: dictation.style.name))
+    }
+}
+
+/// Keeps the app running in the menu bar when its window is closed.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { @MainActor in AppModel.shared.mac.start() }
+    }
+}
+#endif

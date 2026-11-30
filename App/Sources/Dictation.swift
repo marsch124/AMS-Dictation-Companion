@@ -1,0 +1,270 @@
+import Foundation
+import SwiftUI
+import AVFoundation
+import FoundationModels
+import DictationCore
+
+/// Records the voice into a short sound file and tells how loud it is. The file is removed as soon as it is text.
+final class Recorder {
+    private let engine = AVAudioEngine()
+    private var file: AVAudioFile?
+    private var url: URL?
+    /// Called on the main thread with 0…1.
+    var onLevel: ((Float) -> Void)?
+
+    enum RecordError: LocalizedError {
+        case noMicrophone
+        var errorDescription: String? { "No microphone was found." }
+    }
+
+    func start() throws {
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.record, mode: .default)
+        try session.setActive(true)
+        #endif
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw RecordError.noMicrophone }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-" + UUID().uuidString + ".caf")
+        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        self.file = file
+        self.url = url
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
+            try? file.write(from: buffer)
+            guard let data = buffer.floatChannelData?[0] else { return }
+            let count = Int(buffer.frameLength)
+            guard count > 0 else { return }
+            var sum: Float = 0
+            for i in 0..<count { sum += data[i] * data[i] }
+            let rms = (sum / Float(count)).squareRoot()
+            let decibel = 20 * log10(max(rms, 0.000_01))
+            let level = max(0, min(1, (decibel + 50) / 45))
+            DispatchQueue.main.async { self?.onLevel?(level) }
+        }
+        engine.prepare()
+        try engine.start()
+    }
+
+    /// Stops and hands over the sound file (nil if nothing was recorded).
+    func stop() -> URL? {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        file = nil
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
+        defer { url = nil }
+        return url
+    }
+
+    static func remove(_ url: URL?) {
+        if let url { try? FileManager.default.removeItem(at: url) }
+    }
+}
+
+/// Apple's on-device writing help (Apple Intelligence). Used for tidying beyond the rules; never required.
+enum Tidier {
+    static var isAvailable: Bool {
+        if case .available = SystemLanguageModel.default.availability { return true }
+        return false
+    }
+
+    /// Wakes the writing help while you are still speaking, so it answers quickly afterwards.
+    static func warmUp() {
+        guard isAvailable else { return }
+        LanguageModelSession().prewarm()
+    }
+
+    /// The rewritten text, or nil when the help is off, too slow (5 seconds) or fails.
+    /// Measured on a Mac: about one second for a few sentences once it is awake.
+    static func rewrite(_ text: String, instructions: String) async -> String? {
+        guard isAvailable else { return nil }
+        return await withTaskGroup(of: String?.self) { group in
+            group.addTask {
+                do {
+                    let session = LanguageModelSession(instructions: instructions)
+                    let answer = try await session.respond(to: Styles.prompt(for: text), options: GenerationOptions(temperature: 0.1))
+                    return answer.content
+                } catch {
+                    return nil
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+}
+
+/// One dictation from start to text: record, listen, tidy, keep.
+@MainActor
+final class Dictation: ObservableObject {
+
+    enum Phase: Equatable {
+        case idle
+        case listening
+        /// The sound is being turned into text.
+        case working
+        case failed(String)
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    /// How loud, 0…1, while listening.
+    @Published private(set) var level: Float = 0
+    /// Locked on (Mac: the key was tapped twice).
+    @Published var locked = false
+    /// The style of the dictation that is running or comes next.
+    @Published var style: Style = .tidied
+    @Published var language: LanguageChoice {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
+    }
+    /// The newest text, for the Dictate page.
+    @Published var latest: TextEntry?
+    /// Per language: can the device listen in it right now?
+    @Published private(set) var readiness: [Language: Listener.Readiness] = [:]
+
+    let store: Store
+    private let recorder = Recorder()
+    private var targetApp = ""
+    private var lastLanguage: Language? {
+        get { UserDefaults.standard.string(forKey: "lastLanguage").flatMap(Language.init(rawValue:)) }
+        set { UserDefaults.standard.set(newValue?.rawValue, forKey: "lastLanguage") }
+    }
+
+    init(store: Store) {
+        self.store = store
+        language = UserDefaults.standard.string(forKey: "language").flatMap(LanguageChoice.init(rawValue:)) ?? .auto
+        recorder.onLevel = { [weak self] level in
+            guard let self, self.phase == .listening else { return }
+            // Rise quickly, fall slowly: calmer bars.
+            self.level = level > self.level ? level : self.level * 0.8 + level * 0.2
+        }
+        if Launch.sample { latest = store.library.liveTexts.first }
+    }
+
+    var isListening: Bool { phase == .listening }
+
+    // MARK: Languages on this device
+
+    func checkLanguages() async {
+        guard !Launch.sample else { readiness = [.en: .ready, .sv: .ready, .de: .needsDownload]; return }
+        for language in Language.allCases {
+            readiness[language] = await Listener.readiness(language)
+        }
+    }
+
+    func fetch(_ language: Language) async {
+        readiness[language] = .downloading
+        try? await Listener.install(language)
+        readiness[language] = await Listener.readiness(language)
+    }
+
+    // MARK: One dictation
+
+    static func microphoneAllowed() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: return true
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
+        default: return false
+        }
+    }
+
+    /// Starts listening. `app` is the app the text will go to ("" for the page inside the app).
+    @discardableResult
+    func start(style: Style, app: String = "") async -> Bool {
+        guard phase != .listening, phase != .working else { return false }
+        self.style = style
+        targetApp = app
+        locked = false
+        guard !Launch.sample else { phase = .listening; level = 0.5; return true }
+        guard await Dictation.microphoneAllowed() else {
+            phase = .failed("The microphone is not allowed. Turn it on in Settings.")
+            return false
+        }
+        do {
+            try recorder.start()
+            if style != .asSpoken { Tidier.warmUp() }
+            level = 0
+            phase = .listening
+            return true
+        } catch {
+            phase = .failed("The microphone could not start.")
+            return false
+        }
+    }
+
+    /// Stops and throws the sound away.
+    func cancel() {
+        guard phase == .listening else { return }
+        Recorder.remove(recorder.stop())
+        locked = false
+        level = 0
+        phase = .idle
+    }
+
+    func clearFailure() {
+        if case .failed = phase { phase = .idle }
+    }
+
+    /// Stops, turns the sound into tidy text and keeps it. Returns nil when nothing was said.
+    func finish() async -> TextEntry? {
+        guard phase == .listening else { return nil }
+        let url = recorder.stop()
+        locked = false
+        level = 0
+        phase = .working
+        defer { Recorder.remove(url) }
+        guard !Launch.sample else { phase = .idle; return store.library.liveTexts.first }
+        guard let url else { phase = .idle; return nil }
+
+        // 1. Listen: once per language that is asked for and ready, at the same time.
+        let ready = language.candidates.filter { readiness[$0] == .ready || readiness[$0] == nil }
+        let words = store.library.liveWords
+        let hints = words.map(\.text)
+        var heard: [Heard] = []
+        await withTaskGroup(of: Heard?.self) { group in
+            for candidate in ready {
+                group.addTask { try? await Listener.hear(file: url, language: candidate, words: hints) }
+            }
+            for await result in group { if let result { heard.append(result) } }
+        }
+        let candidates = heard.map { LanguagePick.Candidate(language: $0.language, text: $0.text, confidence: $0.confidence) }
+        guard let best = LanguagePick.pick(candidates, last: lastLanguage) else {
+            if ready.isEmpty {
+                phase = .failed("No language is ready on this device yet. See Settings.")
+            } else if heard.contains(where: { !$0.text.isEmpty }) {
+                phase = .failed("I could not make that out. Is the language ready on this device? See Settings.")
+            } else {
+                phase = .idle
+            }
+            return nil
+        }
+        lastLanguage = best.language
+
+        // 2. Tidy by rule, 3. tidy with the writing help (when the style asks for it), 4. short phrases last.
+        let phrases = store.library.livePhrases
+        let usedStyle = style
+        var text = Rules.tidy(best.text, language: best.language, words: words, removeFillers: usedStyle != .asSpoken)
+        if !Rules.isOnlyPhrase(text, phrases: phrases),
+           let instructions = Styles.instructions(style: usedStyle, language: best.language, words: words),
+           let rewritten = await Tidier.rewrite(text, instructions: instructions),
+           Styles.accepts(original: text, rewritten: rewritten, style: usedStyle) {
+            text = Rules.neat(Rules.spell(rewritten, words: words))
+        }
+        text = Rules.expand(text, phrases: phrases)
+        guard !text.isEmpty else { phase = .idle; return nil }
+
+        let entry = TextEntry(text: text, raw: best.text, language: best.language, style: usedStyle,
+                              app: targetApp, device: Store.deviceName)
+        store.add(entry)
+        latest = entry
+        phase = .idle
+        return entry
+    }
+}

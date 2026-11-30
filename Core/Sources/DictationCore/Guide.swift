@@ -1,0 +1,135 @@
+import Foundation
+
+// "How it works", "Signs in this app" and "What's new": every text lives here as DATA so a test can check it
+// (one sentence per line, every sign listed once). The screens only draw it.
+// The truth is the code: a line describes only what is really on a screen in this version.
+
+public enum Guide {
+    /// The version the app shows and the newest release below must carry.
+    public static let appVersion = "0.1"
+    public static let date = "30 November 2026"
+
+    // MARK: - How it works
+
+    /// One part of "How it works": one picture of the real screen (day and night) and a few one-sentence lines.
+    /// The picture's asset names are `guide-<key>-light` and `guide-<key>-dark`; `picture` is nil until it is made.
+    public struct Part: Identifiable, Sendable, Equatable {
+        public let key: String
+        public let title: String
+        public let picture: String?
+        public let lines: [String]
+        public var id: String { key }
+    }
+
+    public static let parts: [Part] = [
+        Part(key: "what", title: "What it is", picture: "guide-phone-dictate", lines: [
+            "You speak, and tidy text comes out.",
+            "Everything happens on your device, with Apple's own listening and Apple's on-device writing help.",
+            "Nothing is sent to the internet.",
+            "The voice recording is never kept.",
+        ]),
+        Part(key: "mac", title: "Dictate on the Mac", picture: "guide-mac-dictate", lines: [
+            "Hold the hold key while you speak; let go and the text lands where the cursor is, in any app.",
+            "The hold key starts as the Globe key; Settings can change it to Right Option, Right Command or Right Control.",
+            "Tap the key twice to lock it on for a long text; tap once more to stop.",
+            "Press Escape to cancel.",
+            "The app lives in the menu bar and has a window too.",
+        ]),
+        Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
+            "While you speak, a small dark pill shows at the bottom of the screen.",
+            "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
+            "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
+            "If the app may not insert text, the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
+        ]),
+        Part(key: "phone", title: "Dictate on iPhone and iPad", picture: "guide-phone-listening", lines: [
+            "The page Dictate has a big round microphone button.",
+            "Tap it to start and tap it again to stop.",
+            "The text appears below, with Copy and Share.",
+            "A keyboard that works in other apps comes in 0.2.",
+        ]),
+        Part(key: "languages", title: "Languages", picture: "guide-settings", lines: [
+            "You can speak English, Svenska or Deutsch.",
+            "Automatic listens in all three and keeps the one that fits.",
+            "One dictation has one language.",
+            "Mixing languages inside one sentence is not promised.",
+        ]),
+        Part(key: "styles", title: "Styles", picture: "guide-mac-styles", lines: [
+            "Tidied keeps your own words, drops the \"um\" and adds commas and full stops.",
+            "Short is for messages, Polite is for mail and Notes makes bullet points.",
+            "As spoken keeps every word.",
+            "On the Mac the app you are in picks the style: Mail is Polite, Messages is Short, Notes is Notes, all others are Tidied.",
+            "The page Styles lists the apps and lets you change each one.",
+        ]),
+        Part(key: "words", title: "My words and Short phrases", picture: "guide-words", lines: [
+            "My words are names and special words that must be spelt right.",
+            "Each word can have \"heard as\" spellings that are replaced by it.",
+            "A short phrase is a short name that gives you a long text.",
+            "Say \"my address\" and your whole address is written.",
+        ]),
+        Part(key: "commands", title: "Spoken commands", picture: nil, lines: [
+            "Say \"new line\", \"new paragraph\" or \"scratch that\".",
+            "In Swedish say \"ny rad\", \"nytt stycke\" or \"stryk det\".",
+            "In German say \"neue Zeile\", \"neuer Absatz\" or \"streich das\".",
+        ]),
+        Part(key: "texts", title: "Texts and privacy", picture: "guide-texts", lines: [
+            "Texts lists everything you dictated, newest first.",
+            "Texts are kept for 30 days and follow you to all your devices through iCloud.",
+            "Copy puts a text on the clipboard again; Remove takes it out of the list.",
+            "No voice recording is ever kept.",
+        ]),
+    ]
+
+    // MARK: - Signs in this app
+
+    public struct Sign: Sendable, Equatable {
+        public let mark: String
+        public let meaning: String
+    }
+
+    /// The part "Signs in this app": every mark and colour that means something, once.
+    public static let signs: [Sign] = [
+        Sign(mark: "Red microphone in the menu bar", meaning: "The app is listening."),
+        Sign(mark: "Pill with moving bars", meaning: "The app is listening."),
+        Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
+        Sign(mark: "Orange dot on a Settings row", meaning: "A permission is missing."),
+        Sign(mark: "Green tick on a Settings row", meaning: "The permission is given."),
+        Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
+    ]
+
+    // MARK: - What's new
+
+    public struct Release: Identifiable, Sendable, Equatable {
+        public let version: String
+        public let date: String
+        public let items: [String]
+        public var id: String { version }
+    }
+
+    /// Newest first.
+    public static let news: [Release] = [
+        Release(version: "0.1", date: "30 November 2026", items: [
+            "First version: you speak and tidy text comes out, on iPhone, iPad and Mac.",
+            "Everything runs on your device with Apple's own listening and on-device writing help; nothing is sent to the internet.",
+            "The voice recording is never kept.",
+            "Mac: hold the hold key while you speak and the text lands where the cursor is, in any app.",
+            "The hold key starts as the Globe key; Settings can change it to Right Option, Right Command or Right Control.",
+            "Tap the key twice to lock it on for long texts; tap once more to stop; Escape cancels.",
+            "While you hold or when it is locked, tap Shift to change the style and Control to change the language.",
+            "A small dark pill at the bottom of the screen shows the sound, the language and the style.",
+            "If the app may not insert text, the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
+            "The Mac asks once for Microphone, Input Monitoring and Accessibility.",
+            "The app lives in the menu bar, with a microphone mark that is red while it listens, and it has a window.",
+            "iPhone and iPad: the page Dictate has a big round microphone button, then the text with Copy and Share.",
+            "Languages: English, Svenska, Deutsch or Automatic.",
+            "Styles: Tidied, Short, Polite, Notes and As spoken.",
+            "On the Mac the app you are in picks the style; the page Styles lets you change each app.",
+            "My words: names and special words, each with optional \"heard as\" spellings.",
+            "Short phrases: say a short name and get the long text.",
+            "Spoken commands in English, Svenska and Deutsch: new line, new paragraph, scratch that.",
+            "Texts: everything you dictated, newest first, kept 30 days and on all your devices through iCloud.",
+            "Settings: hold key, language, start at login on the Mac, permissions on the Mac, How it works, What's new and the version.",
+            "How it works has a part \"Signs in this app\".",
+            "Each part of the app has its own colour: Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, Settings indigo.",
+        ]),
+    ]
+}
