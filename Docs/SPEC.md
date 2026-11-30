@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.1 — specification
+# AMS Dictation Companion 0.1.1 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -100,3 +100,9 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - Mac: build a look-only copy under its own bundle id without the sandbox (`PRODUCT_BUNDLE_IDENTIFIER=com.schabbauer.AMSDictationCompanion.lookcheck CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=""`), then `Tools/mac-picture.sh <app> <out.png> -day|-night -part:<part> [-pillDemo:listening|locked|working|copied]`. It opens behind the owner's work and closes again.
 - `Tools/guide-pictures.py <folder>` shrinks pictures named `guide-<what>-light|dark.png` into the asset catalogue; `Guide.parts` names them without the `-light` / `-dark` ending.
 - `-sample` uses invented data in memory: nothing is read or written, no microphone, no keyboard watch.
+
+## 0.1.1 (30 November 2026)
+- The orange iCloud notice no longer covers the whole window: it is drawn with `safeAreaInset(edge: .top)` on each page inside the detail column / tab (`RootView.page`), not on the whole split view. Before, it hid the side list and the page headings on Mac and iPad. Its button "Start without waiting" is an orange button at the right end of the line.
+- The notice also says "First device with this app? Then there is nothing to wait for." A device that holds nothing yet still never decides by itself that there is no file; it waits for the file or for the button, which protects texts from another device.
+- Language packs: `Dictation.checkLanguages()` calls `fetch` once per start for every language whose state is `needsDownload` (English, Svenska, Deutsch, one after the other); the page shows "Fetching…" meanwhile. The "Get it" / "Get language pack" buttons stay as a second way.
+- Launch word `-notice:looking|waiting|damaged` shows the notice for pictures.

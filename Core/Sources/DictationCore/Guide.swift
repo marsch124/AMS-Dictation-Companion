@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1"
+    public static let appVersion = "0.1.1"
     public static let date = "30 November 2026"
 
     // MARK: - How it works
@@ -52,6 +52,7 @@ public enum Guide {
             "Automatic listens in all three and keeps the one that fits.",
             "One dictation has one language.",
             "Mixing languages inside one sentence is not promised.",
+            "The app fetches Apple's language packs by itself at its first start; this can take a few minutes.",
         ]),
         Part(key: "styles", title: "Styles", picture: "guide-mac-styles", lines: [
             "Tidied keeps your own words, drops the \"um\" and adds commas and full stops.",
@@ -76,6 +77,7 @@ public enum Guide {
             "Texts are kept for 30 days and follow you to all your devices through iCloud.",
             "Copy puts a text on the clipboard again; Remove takes it out of the list.",
             "No voice recording is ever kept.",
+            "On a first device an orange line says it is looking in iCloud; press Start without waiting.",
         ]),
     ]
 
@@ -107,6 +109,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.1.1", date: "30 November 2026", items: [
+            "Fixed on the Mac and iPad: the orange iCloud line (\"Looking for your words and texts in iCloud…\") lay across the whole window and covered the word Dictate in the side list and the heading In any app. It now sits inside the page, under the page title, as wide as the page, and the side list is free.",
+            "The button \"Start without waiting\" is now an orange button at the right end of that line.",
+            "The line now also says: \"First device with this app? Then there is nothing to wait for.\" Before, it only said it was looking. A device that holds nothing yet still waits for the file, or for your press, so texts from another device stay safe.",
+            "Language packs: before, a language could show \"needs Apple's language pack, once\" with a Get it button even when the Mac already had that language. Now the app asks for English, Svenska and Deutsch by itself at its first start, one after the other, and shows Fetching… meanwhile. The Get it buttons stay as a second way.",
+        ]),
         Release(version: "0.1", date: "30 November 2026", items: [
             "First version: you speak and tidy text comes out, on iPhone, iPad and Mac.",
             "Everything runs on your device with Apple's own listening and on-device writing help; nothing is sent to the internet.",

@@ -137,6 +137,15 @@ enum Launch {
     static var show: String? { value("show") }
     /// `-night` / `-day`: forces the look (the Mac has no other way from outside).
     static var scheme: ColorScheme? { args.contains("-night") ? .dark : args.contains("-day") ? .light : nil }
+    /// `-notice:looking|waiting|damaged`: shows that iCloud notice above the page (pictures).
+    static var notice: Store.FileState? {
+        switch value("notice") {
+        case "looking": return .looking
+        case "waiting": return .waiting
+        case "damaged": return .damaged
+        default: return nil
+        }
+    }
     /// `-pillDemo:listening|locked|working|copied`: the Dictate page shows the pill in that state.
     static var pillDemo: String? { value("pillDemo") }
 }

@@ -27,7 +27,6 @@ struct RootView: View {
             #endif
         }
         .tint(router.part.colour)
-        .safeAreaInset(edge: .top, spacing: 0) { fileNotice }
     }
 
     private var split: some View {
@@ -46,7 +45,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
             #endif
         } detail: {
-            NavigationStack { screen(router.part) }
+            NavigationStack { page(router.part) }
         }
     }
 
@@ -54,13 +53,19 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $router.part) {
             ForEach(parts) { part in
-                NavigationStack { screen(part) }
+                NavigationStack { page(part) }
                     .tabItem { Label(part.title, systemImage: part.symbol) }
                     .tag(part)
             }
         }
     }
     #endif
+
+    /// A part's screen with the iCloud notice above it. The notice belongs to the page, under its title:
+    /// laid over the whole window it covered the side list and the window's top bar (0.1).
+    private func page(_ part: Part) -> some View {
+        screen(part).safeAreaInset(edge: .top, spacing: 0) { fileNotice }
+    }
 
     @ViewBuilder
     private func screen(_ part: Part) -> some View {
@@ -77,11 +82,12 @@ struct RootView: View {
     /// One line at the top when the shared file is not in its normal state, with what to do.
     @ViewBuilder
     private var fileNotice: some View {
-        switch store.fileState {
+        switch Launch.notice ?? store.fileState {
         case .ready:
             EmptyView()
         case .looking:
-            notice("Looking for your words and texts in iCloud…", button: "Start without waiting") { store.startWithoutWaiting() }
+            notice("Looking for your words and texts in iCloud… First device with this app? Then there is nothing to wait for.",
+                   button: "Start without waiting") { store.startWithoutWaiting() }
         case .waiting:
             notice("iCloud has not handed over your file yet. Nothing is overwritten meanwhile.", button: "Try again") { store.syncNow() }
         case .damaged:
@@ -90,15 +96,34 @@ struct RootView: View {
     }
 
     private func notice(_ words: String, button: String, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
+        // On the iPhone the button goes under the words: side by side it took half the width and cut the sentence.
+        #if os(iOS)
+        let stacked = width == .compact
+        #else
+        let stacked = false
+        #endif
+        let words = HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
-            Text(words).font(.footnote)
-            Spacer(minLength: 4)
-            Button(button, action: action).font(.footnote.weight(.semibold))
+            // No fixedSize here: at its narrowest a long sentence becomes one letter per line, and that
+            // made the window's smallest height taller than the screen (the top of the window was cut off).
+            Text(words).font(.footnote).lineLimit(4)
         }
-        .padding(.horizontal, 12)
+        let press = Button(button, action: action)
+            .buttonStyle(SideButtonStyle(colour: .orange))
+            .accessibilityIdentifier("fileNotice.button")
+        return Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 6) { words; press }
+            } else {
+                HStack(alignment: .center, spacing: 8) { words; Spacer(minLength: 4); press.fixedSize() }
+            }
+        }
+        .padding(.horizontal, 14)
         .padding(.vertical, 6)
-        .background(.orange.opacity(0.14))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Only behind the line itself: without this the tint also runs up into the window's top bar.
+        .background(.orange.opacity(0.14), ignoresSafeAreaEdges: [])
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fileNotice")
     }
 }

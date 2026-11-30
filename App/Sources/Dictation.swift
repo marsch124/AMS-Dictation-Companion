@@ -154,10 +154,19 @@ final class Dictation: ObservableObject {
 
     func checkLanguages() async {
         guard !Launch.sample else { readiness = [.en: .ready, .sv: .ready, .de: .needsDownload]; return }
-        for language in Language.allCases {
+        for language in Language.allCases where readiness[language] != .downloading {
             readiness[language] = await Listener.readiness(language)
         }
+        // Each app must ask Apple for its languages once, even when the Mac or iPhone already has them.
+        // The app asks by itself at its first start, one language after the other; the button stays as a second way.
+        guard !askedForPacks else { return }
+        askedForPacks = true
+        for language in Language.allCases where readiness[language] == .needsDownload {
+            await fetch(language)
+        }
     }
+
+    private var askedForPacks = false
 
     func fetch(_ language: Language) async {
         readiness[language] = .downloading
