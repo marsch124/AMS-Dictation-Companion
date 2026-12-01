@@ -118,3 +118,6 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - `withTimeLimit` (DictationCore, tested) races the work against a timer and does not wait for the stuck work; a task group would wait for its children.
 - Limits: 10 s plus the recording length per listener, 5 s for `Tidier.rewrite`. When one passes, the app goes on with what it has or says "Nothing heard".
 - `LanguagePick.leastSure` is now 0.7 (was 0.6): noise alone was heard as "you" by one listener at 0.63.
+
+## 0.1.4 (1 December 2026)
+- "Start without waiting" is remembered per device (UserDefaults `startedWithoutWaiting`). Before, `.looking` came back at every start while the device held nothing (no dictation had been saved yet). With the key set and nothing on the device, `load()` goes straight to `.ready`; a later save still merges with the shared file if it appears, and a file that holds nothing is never written.

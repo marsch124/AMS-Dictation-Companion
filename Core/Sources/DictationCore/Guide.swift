@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1.3"
+    public static let appVersion = "0.1.4"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -110,6 +110,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.1.4", date: "1 December 2026", items: [
+            "Fixed: the orange line “Looking for your words and texts in iCloud…” came back at every start, so you had to press Start without waiting each time.",
+            "Now the app remembers your answer on this device: the line shows once and not again.",
+            "Texts from another device are still picked up when they arrive later; nothing is overwritten.",
+        ]),
         Release(version: "0.1.3", date: "1 December 2026", items: [
             "Fixed: after a dictation the Mac pill kept saying \"Writing…\" and, on the Dictate page, the button kept turning. Before: it never stopped. Now: the text appears, or the app says \"Nothing heard\".",
             "The cause: when a recording is empty, Apple's listener waits without end. Now a recording shorter than a third of a second is skipped and the app says \"Nothing heard\".",

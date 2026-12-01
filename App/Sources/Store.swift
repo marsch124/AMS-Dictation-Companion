@@ -210,6 +210,10 @@ final class Store: ObservableObject {
             if !usesICloud {
                 sharedLoaded = true; fileState = .ready
                 if !file.holdsNothing { scheduleSave() }
+            } else if file.holdsNothing && UserDefaults.standard.bool(forKey: Store.startedWithoutWaitingKey) {
+                // Asked and answered before on this device. A save still merges with the shared file if it
+                // turns up later, and a file that holds nothing is never written.
+                sharedLoaded = true; fileState = .ready
             } else if file.holdsNothing {
                 // A device with nothing on it: "there is no file" is never decided by a timer or by iCloud's first
                 // (often empty) answer. It stays "looking" until the file shows up — or the person says there is none.
@@ -228,9 +232,14 @@ final class Store: ObservableObject {
     /// A save still merges with the shared file if it turns up, and never writes a file that holds nothing.
     func startWithoutWaiting() {
         guard fileState == .looking else { return }
+        // Remembered on this device, so the question is asked once, not at every start (0.1.4).
+        UserDefaults.standard.set(true, forKey: Store.startedWithoutWaitingKey)
         sharedLoaded = true
         fileState = .ready
     }
+
+    /// The person once said "Start without waiting" on this device.
+    static let startedWithoutWaitingKey = "startedWithoutWaiting"
 
     /// The shared file is damaged and the person chose to go on with what this device holds.
     /// The damaged bytes were parked first.
