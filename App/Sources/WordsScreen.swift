@@ -62,14 +62,21 @@ struct WordEditor: View {
     let original: Word
     /// The Mac sheet's height; the small "Add word" window from the menu bar is lower (0.3).
     var sheetHeight: CGFloat = 360
+    /// Closes the small Add word panel (0.3.2); nil = a sheet, closed the SwiftUI way.
+    var onClose: (() -> Void)?
     @State private var text: String
     @State private var heardAs: String
 
-    init(word: Word, sheetHeight: CGFloat = 360) {
+    init(word: Word, sheetHeight: CGFloat = 360, onClose: (() -> Void)? = nil) {
         original = word
         self.sheetHeight = sheetHeight
+        self.onClose = onClose
         _text = State(initialValue: word.text)
         _heardAs = State(initialValue: word.heardAs.joined(separator: ", "))
+    }
+
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
     private var isExisting: Bool { store.library.words.contains { $0.id == original.id && !$0.removed } }
@@ -84,7 +91,7 @@ struct WordEditor: View {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         store.save(word)
-        dismiss()
+        close()
     }
 
     var body: some View {
@@ -107,7 +114,7 @@ struct WordEditor: View {
             if isExisting {
                 Button("Remove", role: .destructive) {
                     store.remove(original)
-                    dismiss()
+                    close()
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.red)
@@ -116,7 +123,7 @@ struct WordEditor: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 10) {
-                Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                Button { close() } label: { Text("Cancel").frame(maxWidth: .infinity) }
                     .buttonStyle(SideButtonStyle(colour: colour))
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("wordEditor.cancel")

@@ -82,6 +82,8 @@ struct DictateScreen: View {
         switch Launch.pillDemo {
         case "working": return .working
         case "copied": return .note("Copied — press ⌘V")
+        case "done": return .done("Pasted")
+        case "missing": return .missing(.keys)
         default: return .listening
         }
     }

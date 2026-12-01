@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.3.1"
+    public static let appVersion = "0.3.2"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -38,6 +38,7 @@ public enum Guide {
             "The app lives in the menu bar only, with no Dock icon.",
             "Its window opens from the menu: Open AMS Dictation Companion, or Texts, or Settings….",
             "Opening the app again from Alfred, Finder or Spotlight opens its window.",
+            "The window never opens by itself, not even when a permission is missing; the pill tells you instead.",
             "If you cannot see the microphone in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app.",
             "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
             "One click on a language switches it.",
@@ -47,6 +48,10 @@ public enum Guide {
             "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
             "If the app may not insert text, the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
+            "After each dictation the pill stays 5 seconds with a green tick and \"Pasted\".",
+            "Its button Fix a word opens the small window to correct a word.",
+            "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
+            "Its button Allow opens the right page of System Settings.",
         ]),
         Part(key: "phone", title: "Dictate on iPhone and iPad", picture: "guide-phone-listening", lines: [
             "The page Dictate has a big round microphone button.",
@@ -79,8 +84,9 @@ public enum Guide {
             "A new or changed word counts from your next dictation on.",
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
-        Part(key: "fix", title: "Fix a word from the menu bar", picture: "guide-mac-fix", lines: [
-            "Choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
+        Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
+            "Press Fix a word in the pill, for 5 seconds after a dictation.",
+            "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
             "Type the right spelling in the box Right spelling and press Save.",
@@ -126,7 +132,8 @@ public enum Guide {
         Sign(mark: "Red microphone in the menu bar", meaning: "The app is listening."),
         Sign(mark: "Pill with moving bars", meaning: "The app is listening."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
-        Sign(mark: "Orange dot on a Settings row", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Green tick in the pill", meaning: "The text is in."),
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
         Sign(mark: "Tick by a language in the menu bar", meaning: "The language that is chosen now."),
@@ -145,6 +152,17 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.3.2", date: "1 December 2026", items: [
+            "Mac: the big window never opens by itself any more. Before (0.3): it opened at the start whenever macOS reported a missing permission. Now: it opens only from the menu-bar menu, or when you open the app again from Alfred, Finder or Spotlight.",
+            "Mac: a missing permission is now said by the pill at the bottom of the screen. About 2 seconds after the app starts it shows, for 12 seconds, an orange dot, \"Input Monitoring is not allowed\" (or Microphone, or Accessibility) and a button Allow. Allow opens the right page of System Settings.",
+            "Mac: after every dictation the pill now stays 5 seconds with a green tick and \"Pasted\" (or \"Copied — press ⌘V\"), and a button Fix a word. Before: the pill disappeared at once, and Fix last dictation was only in the menu-bar menu, whose microphone can be hidden behind the camera notch when the menu bar is full (that happened on your Mac).",
+            "Fix a word opens the small Fix last dictation window, the same as the menu item.",
+            "The pill lets your clicks through to the app below, except while it shows a button.",
+            "Add word… and Fix last dictation… in the menu-bar menu work as before. The small windows now close back to the app you were writing in, so the keyboard returns there.",
+            "How it works: the part The pill has the lines for Fix a word and for \"… is not allowed\" with Allow; the part \"Fix a word from the menu bar\" is now called Fix a word and says it opens from the pill too; the Mac part no longer says the window opens by itself.",
+            "Signs: new \"Green tick in the pill\" (the text is in); the orange dot sign now covers the pill too.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.3.1", date: "1 December 2026", items: [
             "Mac: opening the app again — from Alfred, Finder or Spotlight — now opens its window. Before: nothing happened when the app was already running, and with its menu-bar microphone hidden (behind the camera notch or in a menu-bar tidying app) there was no way in.",
             "Where the menu-bar microphone is: macOS shows menu-bar icons only to the right of the camera notch; when that space is full, the microphone is hidden. A menu-bar tidying app can show it, and you can move it into the always-shown part.",

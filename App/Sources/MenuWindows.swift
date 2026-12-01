@@ -3,16 +3,18 @@ import SwiftUI
 import AppKit
 import DictationCore
 
-// The two small windows the menu-bar menu opens (0.3): Add word… and Fix last dictation….
-// They float above the app you are in, so you never have to open the big window to teach the app a word.
+// The two small windows (0.3): Add word… and Fix last dictation…. They float above the app you are in, so you never
+// have to open the big window to teach the app a word. Since 0.3.2 they are AppKit panels (`SmallPanels`), so the
+// pill's "Fix a word" button can open them too — the menu-bar icon may be hidden behind the notch.
 
 /// "Add word…": the same editor as on the My words page, in its own small window.
 struct AddWordWindow: View {
     @EnvironmentObject private var store: Store
     @State private var word = Word(text: "")
+    var close: () -> Void
 
     var body: some View {
-        WordEditor(word: word, sheetHeight: 250)
+        WordEditor(word: word, sheetHeight: 250, onClose: close)
             .environmentObject(store)
             .frame(width: 440, height: 250)
             .accessibilityIdentifier("addWordWindow")
@@ -23,7 +25,7 @@ struct AddWordWindow: View {
 /// Save — the right spelling goes into My words with the wrong one under "Heard as".
 struct FixLastWindow: View {
     @EnvironmentObject private var store: Store
-    @Environment(\.dismiss) private var dismiss
+    var close: () -> Void
     @State private var selected: Set<Int> = []
     @State private var right = ""
     @FocusState private var typing: Bool
@@ -71,7 +73,7 @@ struct FixLastWindow: View {
                 }
             }
             HStack(spacing: 10) {
-                Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                Button { close() } label: { Text("Cancel").frame(maxWidth: .infinity) }
                     .buttonStyle(SideButtonStyle(colour: colour))
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("fixLast.cancel")
@@ -103,7 +105,7 @@ struct FixLastWindow: View {
     private func save() {
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
         store.save(word)
-        dismiss()
+        close()
     }
 }
 
@@ -148,6 +150,51 @@ struct WordFlow: Layout {
             x += size.width + spacing
             line = max(line, size.height)
         }
+    }
+}
+/// Opens the small windows as floating panels above the app you are in; closing one hands the keyboard back to it.
+@MainActor
+final class SmallPanels: NSObject, NSWindowDelegate {
+    private var panel: NSPanel?
+
+    func showFix(store: Store) {
+        show(title: "Fix last dictation") { close in FixLastWindow(close: close).environmentObject(store) }
+    }
+
+    func showAddWord(store: Store) {
+        show(title: "Add word") { close in AddWordWindow(close: close).environmentObject(store) }
+    }
+
+    private func show<Content: View>(title: String, _ content: (@escaping () -> Void) -> Content) {
+        panel?.close()
+        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        panel.title = title
+        panel.level = .floating
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.delegate = self
+        let host = NSHostingView(rootView: content({ [weak self] in self?.close() }).preferredColorScheme(Launch.scheme))
+        panel.contentView = host
+        panel.setContentSize(host.fittingSize)
+        // In the middle of the screen the mouse is on.
+        let mouse = NSEvent.mouseLocation
+        if let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
+            panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.midY - panel.frame.height / 2 + 80))
+        }
+        self.panel = panel
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func close() {
+        panel?.close()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        panel = nil
+        // Back to the app you were writing in, unless the big window is open.
+        let visible = NSApplication.shared.windows.contains { $0.isVisible && $0.frame.width > 600 && !($0 is NSPanel) }
+        if !visible { NSApplication.shared.hide(nil) }
     }
 }
 #endif

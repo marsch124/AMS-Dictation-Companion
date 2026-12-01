@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.3.1 — specification
+# AMS Dictation Companion 0.3.2 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -18,7 +18,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - If the app may not insert text (permission missing), the text is put on the clipboard.
 - The app lives in the menu bar only (microphone mark; red while it listens); no Dock icon (0.3).
 - The big window does not open at start. It opens from the menu: "Open AMS Dictation Companion", "Texts", "Settings…", and holds My words, Texts, Styles and Settings.
-- Exception: at the very first start, while a permission is missing, the window opens by itself so the permissions can be given.
+- The big window never opens by itself (0.3.2; in 0.3 it opened at the first start while a permission was missing). A missing permission is said by the pill instead (§3).
 - Opening the app again (Alfred, Finder, Spotlight) while it runs opens the big window (0.3.1).
 - If the microphone is not visible in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app (0.3.1).
 - The menu also has "Add word…" and "Fix last dictation…" (see §7).
@@ -28,6 +28,9 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - It shows the sound (moving bars), the language (AUTO, EN, SV, DE) and the style, and the words "⇧ style · ⌃ language".
 - A lock mark in the pill means the key is locked on.
 - When the text went to the clipboard, the pill says "Copied — press ⌘V".
+- After every dictation (0.3.2) the pill stays 5 seconds with a green tick, "Pasted" (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
+- Missing permission (0.3.2): about 2 seconds after the start the pill shows for 12 seconds an orange dot, "<Input Monitoring / Microphone / Accessibility> is not allowed" and a button "Allow" that opens the right page of System Settings.
+- The pill lets clicks through to the app below, except while it shows a button.
 
 ## 4. Dictate on iPhone and iPad
 - A page "Dictate" in the app.
@@ -59,7 +62,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Footnote on the page: "The listening learns these words from your next dictation on."
 - Mac, two quick ways from the menu bar menu (0.3), each a small floating window, no big window needed:
   - "Add word…": fields "Word" and "Heard as (optional)"; Cancel and Save (Escape is Cancel, Return is Save).
-  - "Fix last dictation…": shows the last dictated text, each word a button; click the wrong word (and a neighbour when one word was written as two); box "Right spelling"; Save adds the right spelling to My words with the wrong one under "Heard as", or adds the wrong one to the "Heard as" of a word already in My words. Greyed out until something has been dictated; "Nothing dictated yet." if there is nothing.
+  - "Fix last dictation…" (also from the pill button "Fix a word", 0.3.2): shows the last dictated text, each word a button; click the wrong word (and a neighbour when one word was written as two); box "Right spelling"; Save adds the right spelling to My words with the wrong one under "Heard as", or adds the wrong one to the "Heard as" of a word already in My words. Greyed out until something has been dictated; "Nothing dictated yet." if there is nothing.
 
 ## 8. Short phrases
 - Say a short name (for example "my address") and get the long text.
@@ -92,8 +95,9 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 |---|---|
 | Red microphone in the menu bar | Listening |
 | Pill with moving bars | Listening |
+| Green tick in the pill | The text is in |
 | Lock mark in the pill | Locked on |
-| Orange dot on a Settings permission row | Permission missing |
+| Orange dot on a Settings permission row or in the pill | Permission missing |
 | Green tick on a Settings permission row | Permission given |
 | Two letters EN, SV or DE on a text row | Its language |
 | No sound — is the microphone muted? | The recording was silent |
@@ -227,3 +231,15 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 - Nothing changes on iPhone and iPad.
 
 **Seen before shipping:** the Mac look copy started with only the small Add word window (big window suppressed); `open` on the running app (what Alfred, Finder and Spotlight do) made the 860 × 600 main window appear. Not tried: Alfred itself on his Mac.
+
+## 0.3.2 (1 December 2026)
+- Before (0.3): the big window opened at start whenever macOS reported a missing permission. Now: `MacLaunch.mainWindow` is suppressed unless launch words ask for it; it opens only from the menu or on reopen (0.3.1).
+- `PillState` gets `.done(String)` ("Pasted" / "Copied — press ⌘V", green tick, "Fix a word" button) and `.missing(Permission)` (orange dot, "<name> is not allowed", "Allow" button).
+- `PillState.takesClicks` is true only for those two states; the pill panel has `ignoresMouseEvents = false` only then, otherwise clicks pass through.
+- `MacController.showFor(seconds:)` shows a state and hides it again: 5 s for `.done`, 12 s for `.missing`.
+- `sayMissingPermission()` runs 2 s after the start and shows `.missing` for the first permission not given (Input Monitoring, Microphone, Accessibility).
+- The small windows (Add word, Fix last dictation) are AppKit `NSPanel`s (`SmallPanels`, level floating) instead of SwiftUI `Window` scenes, so the pill can open them. Closing hides the app, so the keyboard returns to the app you were writing in.
+- Guide: pill part gets the Fix a word and "is not allowed" lines; part "Fix a word" (was "Fix a word from the menu bar"); Mac part drops the window-by-itself line; signs "Green tick in the pill" and the orange dot also in the pill.
+- Nothing changes on iPhone and iPad.
+
+**Seen before shipping (Mac look copy, invented sample data):** the Fix last dictation panel (opened by `-open:fixLast`, now an NSPanel) by day; the pill states "✓ Pasted · Fix a word" by night and "• Input Monitoring is not allowed · Allow" by day (`-pillDemo:done|missing` on the Dictate page). Rule tests green. NOT tried for real: clicking the floating pill's buttons on his screen, the start-up permission note, the keyboard going back to the app after Save.

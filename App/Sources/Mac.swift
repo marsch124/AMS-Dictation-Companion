@@ -183,6 +183,15 @@ enum PillState: Equatable {
     case listening, working
     /// A short word after the work: "Copied — press ⌘V", or what went wrong.
     case note(String)
+    /// 0.3.2: the text is in ("Pasted" or "Copied — press ⌘V"), with a "Fix a word" button for a few seconds.
+    case done(String)
+    /// 0.3.2: macOS does not allow something yet; the button opens the right page of System Settings.
+    case missing(Permission)
+
+    /// Only a pill with a button takes clicks; otherwise clicks go through to the app below.
+    var takesClicks: Bool {
+        switch self { case .done, .missing: return true; default: return false }
+    }
 }
 
 /// The small dark pill at the bottom of the screen.
@@ -192,6 +201,8 @@ struct PillView: View {
     var locked: Bool
     var language: String
     var style: String
+    var onFix: () -> Void = {}
+    var onAllow: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
@@ -210,6 +221,23 @@ struct PillView: View {
                 Text("Writing…").font(.callout.weight(.semibold)).foregroundStyle(.white)
             case .note(let words):
                 Text(words).font(.callout.weight(.semibold)).foregroundStyle(.white)
+            case .done(let words):
+                Image(systemName: "checkmark").font(.callout.weight(.bold)).foregroundStyle(.green)
+                    .accessibilityHidden(true)
+                Text(words).font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Button(action: onFix) {
+                    Label("Fix a word", systemImage: "character.cursor.ibeam")
+                }
+                .buttonStyle(PillButtonStyle())
+                .accessibilityIdentifier("pill.fix")
+            case .missing(let permission):
+                Circle().fill(.orange).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text("\(permission.title) is not allowed").font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Button(action: onAllow) {
+                    Label("Allow", systemImage: "gearshape")
+                }
+                .buttonStyle(PillButtonStyle())
+                .accessibilityIdentifier("pill.allow")
             }
         }
         .padding(.horizontal, 16)
@@ -219,6 +247,18 @@ struct PillView: View {
         .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pill")
+    }
+}
+
+/// The one button a pill can have: light on the dark pill.
+struct PillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(.white.opacity(configuration.isPressed ? 0.7 : 0.92), in: Capsule())
+            .contentShape(Capsule())
     }
 }
 
@@ -244,7 +284,7 @@ struct LevelBars: View {
 final class PillWindow {
     private var panel: NSPanel?
 
-    func show<Content: View>(_ content: Content) {
+    func show<Content: View>(_ content: Content, takesClicks: Bool = false) {
         let size = NSSize(width: 460, height: 60)
         let panel = self.panel ?? {
             let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
@@ -259,6 +299,7 @@ final class PillWindow {
             self.panel = p
             return p
         }()
+        panel.ignoresMouseEvents = !takesClicks
         panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height))
         // On the screen the mouse is on, in the middle, a little above the bottom edge.
         let mouse = NSEvent.mouseLocation
@@ -288,6 +329,8 @@ final class MacController: ObservableObject {
     private let store: Store
     private let tap = KeyTap()
     private let pill = PillWindow()
+    private let panels = SmallPanels()
+    private var pillTimer: DispatchWorkItem?
     private var gesture = KeyGesture()
     private var pendingStart: DispatchWorkItem?
     private var pillState: PillState?
@@ -307,6 +350,7 @@ final class MacController: ObservableObject {
             MainActor.assumeIsolated { self?.handle(event) }
         }
         watching = tap.start()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.sayMissingPermission() }
         // Permissions can be given at any time in System Settings: look again every few seconds.
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -406,11 +450,8 @@ final class MacController: ObservableObject {
         Task {
             let entry = await dictation.finish()
             if let entry {
-                if Inserter.insert(entry.text) {
-                    setPill(nil)
-                } else {
-                    note("Copied — press ⌘V")
-                }
+                // 0.3.2: the pill stays a few seconds with "Fix a word", so a wrong word is taught right away.
+                showFor(5, .done(Inserter.insert(entry.text) ? "Pasted" : "Copied — press ⌘V"))
             } else if case .failed(let why) = dictation.phase {
                 note(why)
                 dictation.clearFailure()
@@ -421,6 +462,34 @@ final class MacController: ObservableObject {
     }
 
     // MARK: Pill
+
+    // MARK: Small windows (0.3.2: AppKit panels, so the pill can open them too)
+
+    func showFix() {
+        setPill(nil)
+        panels.showFix(store: store)
+    }
+
+    func showAddWord() {
+        panels.showAddWord(store: store)
+    }
+
+    /// The pill in a state for some seconds, then gone (unless something newer is showing by then).
+    private func showFor(_ seconds: Double, _ state: PillState) {
+        setPill(state)
+        pillTimer?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            if self?.pillState == state { self?.setPill(nil) }
+        }
+        pillTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// 0.3.2: a missing permission is said by the pill at start (the big window no longer opens by itself).
+    private func sayMissingPermission() {
+        guard let missing = Permission.allCases.first(where: { !$0.isGiven }) else { return }
+        showFor(12, .missing(missing))
+    }
 
     private func note(_ words: String) {
         setPill(.note(words))
@@ -437,7 +506,13 @@ final class MacController: ObservableObject {
     private func redrawPill() {
         guard let pillState else { pill.hide(); return }
         pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
-                           language: dictation.language.short, style: dictation.style.name))
+                           language: dictation.language.short, style: dictation.style.name,
+                           onFix: { [weak self] in self?.showFix() },
+                           onAllow: { [weak self] in
+                               if case .missing(let permission) = self?.pillState { permission.ask() }
+                               self?.setPill(nil)
+                           }),
+                  takesClicks: pillState.takesClicks)
     }
 }
 
@@ -458,6 +533,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             AppModel.shared.mac.start()
             AppModel.shared.whisper.start()   // loads Whisper when it is switched on (0.2)
+            // Pictures and screen tests: `-open:fixLast|addWord` opens that small window at start.
+            switch Launch.value("open") {
+            case "fixLast": AppModel.shared.mac.showFix()
+            case "addWord": AppModel.shared.mac.showAddWord()
+            default: break
+            }
         }
     }
 }
