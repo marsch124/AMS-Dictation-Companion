@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.6"
+    public static let appVersion = "0.4.7"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -169,6 +169,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.7", date: "1 December 2026", items: [
+            "Mac, your ask: the pill sits 10 points higher. Before: 4 points above the bottom of the screen (or the Dock). Now: 14 points.",
+            "Nothing else changes.",
+        ]),
         Release(version: "0.4.6", date: "1 December 2026", items: [
             "Mac, your ask: the pill moved halfway back. Before (0.4.5): in the bottom-left corner, over the sidebar. Now: its middle sits a quarter of the screen in from the left, still at the bottom.",
             "Nothing else changes.",

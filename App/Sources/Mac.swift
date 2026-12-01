@@ -324,7 +324,7 @@ final class PillWindow {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrame(NSRect(x: area.minX + area.width / 4 - size.width / 2, y: area.minY + 4, width: size.width, height: size.height), display: true)
+            panel.setFrame(NSRect(x: area.minX + area.width / 4 - size.width / 2, y: area.minY + 14, width: size.width, height: size.height), display: true)   // 0.4.7: 10 pt higher (his ask)
         }
         // How solid the pill is (Settings › Pill: see-through); 1 = solid.
         panel.alphaValue = PillLook.solidity

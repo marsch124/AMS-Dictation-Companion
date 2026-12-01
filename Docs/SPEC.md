@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4.6 — specification
+# AMS Dictation Companion 0.4.7 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -285,3 +285,6 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 ## 0.4.6 (1 December 2026)
 - His "move it back half ways" (photo: the pill sat over the sidebar in the corner): pill panel's middle at visibleFrame.minX + width/4 (between the 0.4.5 corner and the old middle), y +4; content centred in the panel.
 - His same photo showed three texts run together ("…nowOkay, I'm trying…"): his store holds three separate dictations at 17:27:13, :23 and :42 — not a typing fault. Texts typed one after the other get no space between them (the app cannot read what is before the cursor).
+
+## 0.4.7 (1 December 2026)
+- His "move it up 10": pill panel y = visibleFrame.minY + 14 (was +4).
