@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1.2"
-    public static let date = "30 November 2026"
+    public static let appVersion = "0.1.3"
+    public static let date = "1 December 2026"
 
     // MARK: - How it works
 
@@ -110,6 +110,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.1.3", date: "1 December 2026", items: [
+            "Fixed: after a dictation the Mac pill kept saying \"Writing…\" and, on the Dictate page, the button kept turning. Before: it never stopped. Now: the text appears, or the app says \"Nothing heard\".",
+            "The cause: when a recording is empty, Apple's listener waits without end. Now a recording shorter than a third of a second is skipped and the app says \"Nothing heard\".",
+            "New safety: every step has a time limit. When the time is up, the app goes on with what it has, or says \"Nothing heard\". It can no longer get stuck.",
+            "Automatic language: noise alone no longer becomes a word. The app now writes nothing unless the best listener is quite sure. Before it was a little less strict.",
+        ]),
         Release(version: "0.1.2", date: "1 December 2026", items: [
             "Fixed a crash on the Mac. Before: with a Bluetooth headset as the microphone (for example AirPods), the first try said \"The microphone could not start\" and the second try closed the app. Now: dictating works with a headset and the app stays open.",
             "The cause: the app expected the sound at the Mac's usual rate (48,000 per second) and a headset delivers 24,000. Now the app records with Apple's simpler recorder, which takes any microphone: the Mac's own, a headset or a USB microphone.",

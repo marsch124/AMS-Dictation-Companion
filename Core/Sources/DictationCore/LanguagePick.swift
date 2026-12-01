@@ -17,8 +17,9 @@ public enum LanguagePick {
     }
 
     /// Below this, with several languages to choose from, nothing was understood well enough to write down
-    /// (for example German was spoken but German is not ready on the device).
-    public static let leastSure = 0.6
+    /// (for example German was spoken but German is not ready on the device). Measured: wrong-language listeners
+    /// are at most 0.49 sure, and plain hiss was once heard as "you" with 0.63 — so 0.7, not 0.6 (0.1.3).
+    public static let leastSure = 0.7
 
     /// How sure Apple's language recogniser is that `text` is written in `language` (0…1).
     public static func fit(_ text: String, language: Language) -> Double {

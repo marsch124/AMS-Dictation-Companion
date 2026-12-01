@@ -187,6 +187,28 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(LanguagePick.pick([german[0]])?.language, .en)
     }
 
+    func testNoiseAloneWritesNothing() {
+        // Measured with 2.4 seconds of hiss: two listeners heard nothing, one heard "you", 0.63 sure.
+        let hiss = [
+            LanguagePick.Candidate(language: .en, text: "", confidence: 0),
+            LanguagePick.Candidate(language: .sv, text: "", confidence: 0),
+            LanguagePick.Candidate(language: .de, text: "you", confidence: 0.63),
+        ]
+        XCTAssertNil(LanguagePick.pick(hiss))
+    }
+
+    func testTimeLimitAnswersWithoutWaitingForStuckWork() async {
+        let start = Date()
+        let stuck: Int? = await withTimeLimit(0.2) {
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            return 1
+        }
+        XCTAssertNil(stuck)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3, "it must not wait for the stuck work")
+        let quick: Int? = await withTimeLimit(5) { 7 }
+        XCTAssertEqual(quick, 7)
+    }
+
     func testAutomaticLanguageEdges() {
         XCTAssertNil(LanguagePick.pick([LanguagePick.Candidate(language: .en, text: " ", confidence: 0.9)]))
         let onlyGerman = [LanguagePick.Candidate(language: .en, text: "", confidence: 0), LanguagePick.Candidate(language: .de, text: "Guten Morgen zusammen", confidence: 0.9)]

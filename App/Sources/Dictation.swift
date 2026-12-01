@@ -90,23 +90,15 @@ enum Tidier {
     /// Measured on a Mac: about one second for a few sentences once it is awake.
     static func rewrite(_ text: String, instructions: String) async -> String? {
         guard isAvailable else { return nil }
-        return await withTaskGroup(of: String?.self) { group in
-            group.addTask {
-                do {
-                    let session = LanguageModelSession(instructions: instructions)
-                    let answer = try await session.respond(to: Styles.prompt(for: text), options: GenerationOptions(temperature: 0.1))
-                    return answer.content
-                } catch {
-                    return nil
-                }
-            }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+        // Not a task group: a group waits for all its children, also for a writing help that never answers.
+        return await withTimeLimit(5) {
+            do {
+                let session = LanguageModelSession(instructions: instructions)
+                let answer = try await session.respond(to: Styles.prompt(for: text), options: GenerationOptions(temperature: 0.1))
+                return answer.content
+            } catch {
                 return nil
             }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
         }
     }
 }
@@ -246,9 +238,15 @@ final class Dictation: ObservableObject {
         let words = store.library.liveWords
         let hints = words.map(\.text)
         var heard: [Heard] = []
+        let length = Listener.seconds(of: url)
+        guard length >= Listener.shortest else { phase = .idle; return nil }
+        // Each listener gets 10 seconds plus the length of the recording; after that the app goes on without it.
+        let limit = 10 + length
         await withTaskGroup(of: Heard?.self) { group in
             for candidate in ready {
-                group.addTask { try? await Listener.hear(file: url, language: candidate, words: hints) }
+                group.addTask {
+                    await withTimeLimit(limit) { try? await Listener.hear(file: url, language: candidate, words: hints) }
+                }
             }
             for await result in group { if let result { heard.append(result) } }
         }

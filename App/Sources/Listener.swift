@@ -70,10 +70,25 @@ enum Listener {
         }
     }
 
+    /// A recording shorter than this holds no speech.
+    static let shortest = 0.3
+
+    private static func seconds(of file: AVAudioFile) -> Double {
+        let rate = file.fileFormat.sampleRate
+        return rate > 0 ? Double(file.length) / rate : 0
+    }
+
+    /// How long the recording is, in seconds (0 when it cannot be read).
+    static func seconds(of url: URL) -> Double {
+        (try? AVAudioFile(forReading: url)).map(seconds(of:)) ?? 0
+    }
+
     /// Listens to the sound file in one language. `words` are "My words", handed over as a hint.
     static func hear(file url: URL, language: Language, words: [String] = []) async throws -> Heard {
         guard let kind = await kind(for: language) else { throw ListenError.notOnThisDevice(language) }
         let file = try AVAudioFile(forReading: url)
+        // An empty recording never gets an answer from Apple's listener (it waits without end), so it is not asked.
+        guard seconds(of: file) >= shortest else { return Heard(language: language, text: "", confidence: 0) }
         let context = AnalysisContext()
         if !words.isEmpty { context.contextualStrings[.general] = words }
         let analyzer = try await SpeechAnalyzer(inputAudioFile: file, modules: [module(kind)], analysisContext: context, finishAfterFile: true)
