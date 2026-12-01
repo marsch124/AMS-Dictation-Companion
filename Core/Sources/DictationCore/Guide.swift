@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4"
+    public static let appVersion = "0.4.1"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -39,7 +39,8 @@ public enum Guide {
             "Its window opens from the menu: Open AMS Dictation Companion, or Texts, or Settings….",
             "Opening the app again from Alfred, Finder or Spotlight opens its window.",
             "The window never opens by itself, not even when a permission is missing; the pill tells you instead.",
-            "If you cannot see the microphone in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app.",
+            "Its mark in the menu bar is a small microphone with a D at its foot.",
+            "If you cannot see it, it is hidden behind the camera notch or in a menu-bar tidying app.",
             "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
             "One click on a language switches it.",
         ]),
@@ -137,7 +138,8 @@ public enum Guide {
 
     /// The part "Signs in this app": every mark and colour that means something, once.
     public static let signs: [Sign] = [
-        Sign(mark: "Red microphone in the menu bar", meaning: "The app is listening."),
+        Sign(mark: "Microphone with a small D in the menu bar", meaning: "AMS Dictation Companion; click it for its menu."),
+        Sign(mark: "Red microphone with a D in the menu bar", meaning: "The app is listening."),
         Sign(mark: "Pill with moving bars", meaning: "The app is listening."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
@@ -162,6 +164,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.1", date: "1 December 2026", items: [
+            "Mac: a new menu-bar mark, your pick 6 — a small microphone with a D at its foot. Before: a plain microphone, easy to mix up with AMS Mic Check's. Now: the D says it is Dictation; it is as small as your other menu-bar icons and turns red while it listens.",
+            "Mac: on your Mac the mark had been placed behind the camera notch, so you could never see it. It now sits in your always-shown group, between the three dots and the headphones.",
+            "How it works and Signs in this app: the menu-bar mark is described with its D; the red mark now reads \"Red microphone with a D\".",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.4", date: "1 December 2026", items: [
             "NEW on iPhone and iPad: the microphone keyboard \"AMS Dictation\". Before: you could dictate only inside the app and copy the text across; the keyboard was \"later\". Now: it types your dictation into any app.",
             "Turn it on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation, then tap it and turn on Allow Full Access. Full Access is needed so the keyboard can pick up the text the app wrote; nothing leaves the device. In any app, tap the globe to switch to it.",

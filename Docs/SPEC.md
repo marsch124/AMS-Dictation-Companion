@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4 — specification
+# AMS Dictation Companion 0.4.1 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -105,7 +105,8 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 ## 13. Signs
 | Sign | Meaning |
 |---|---|
-| Red microphone in the menu bar | Listening |
+| Microphone with a small D in the menu bar | The app (click for its menu) |
+| Red microphone with a D in the menu bar | Listening |
 | Pill with moving bars | Listening |
 | Green tick in the pill | The text is in |
 | Lock mark in the pill | Locked on |
@@ -262,3 +263,7 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 - NEW: keyboard extension for iPhone and iPad (§4a): URL `amsdictation://keyboard?style=<raw>`, hand-over through the shared keychain item (group `D24ENP83QQ.com.schabbauer.AMSDictationCompanion`, key `keyboardHandoff`, JSON `{id,text,made}`), fresh for 10 minutes, inserted when the keyboard appears and then deleted; Full Access required.
 - Mac fix: macOS state restoration reopened the big window at the start (the 0.3.2 symptom, cause found). The app now never lets macOS restore its window.
 - Guide: new part "Keyboard (iPhone and iPad)" (no picture yet), two new signs; `Guide.appVersion` is "0.4".
+
+## 0.4.1 (1 December 2026)
+- Menu-bar mark (his pick 6 of six drawn options): SF Symbol `mic` (14 pt, regular) with a heavy 8 pt "D" at its bottom right, drawn into one 17×16 pt NSImage (`MenuBarIcon`). Template (black/white with the menu bar) when idle; `mic.fill` + D in system red while listening.
+- His Mac: the status item's stored place ("NSStatusItem Preferred Position Item-0") was 1137, behind the camera notch; set to 100 so it shows between AMS Tidy Bar's drawer dots and the headphones.

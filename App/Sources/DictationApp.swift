@@ -111,16 +111,36 @@ struct MenuBarMark: View {
             }
     }
 
-    @ViewBuilder private var mark: some View {
-        if dictation.isListening {
-            Image(systemName: "mic.fill")
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.red)
-                .accessibilityLabel("AMS Dictation Companion, listening")
-        } else {
-            Image(systemName: "mic")
-                .accessibilityLabel("AMS Dictation Companion")
+    private var mark: some View {
+        Image(nsImage: MenuBarIcon.image(listening: dictation.isListening))
+            .accessibilityLabel(dictation.isListening ? "AMS Dictation Companion, listening" : "AMS Dictation Companion")
+    }
+}
+
+/// 0.4.1, his pick 6: a microphone with a small D at its foot — as small as the other menu-bar icons.
+/// Drawn into one picture because a menu-bar label shows only a single image. Black-and-white (follows day and night),
+/// red while it listens.
+enum MenuBarIcon {
+    static func image(listening: Bool) -> NSImage {
+        let size = NSSize(width: 17, height: 16)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let colour: NSColor = listening ? .systemRed : .black
+            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+                .applying(.init(paletteColors: [colour]))
+            if let mic = NSImage(systemSymbolName: listening ? "mic.fill" : "mic", accessibilityDescription: nil)?
+                .withSymbolConfiguration(config) {
+                let micSize = mic.size
+                mic.draw(in: NSRect(x: 0, y: (size.height - micSize.height) / 2, width: micSize.width, height: micSize.height))
+            }
+            let letter = NSAttributedString(string: "D", attributes: [
+                .font: NSFont.systemFont(ofSize: 8, weight: .heavy),
+                .foregroundColor: colour,
+            ])
+            letter.draw(at: NSPoint(x: size.width - letter.size().width, y: -1))
+            return true
         }
+        image.isTemplate = !listening
+        return image
     }
 }
 
