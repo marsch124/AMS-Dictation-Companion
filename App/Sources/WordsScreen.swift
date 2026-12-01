@@ -60,11 +60,14 @@ struct WordEditor: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let original: Word
+    /// The Mac sheet's height; the small "Add word" window from the menu bar is lower (0.3).
+    var sheetHeight: CGFloat = 360
     @State private var text: String
     @State private var heardAs: String
 
-    init(word: Word) {
+    init(word: Word, sheetHeight: CGFloat = 360) {
         original = word
+        self.sheetHeight = sheetHeight
         _text = State(initialValue: word.text)
         _heardAs = State(initialValue: word.heardAs.joined(separator: ", "))
     }
@@ -124,7 +127,7 @@ struct WordEditor: View {
             }
         }
         .padding(14)
-        .macSheetSize()
+        .macSheetSize(height: sheetHeight)
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #endif

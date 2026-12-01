@@ -444,6 +444,10 @@ final class MacController: ObservableObject {
 /// Keeps the app running in the menu bar when its window is closed.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    /// 0.3: no Dock icon; the app lives in the menu bar.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.setActivationPolicy(.accessory)
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
             AppModel.shared.mac.start()

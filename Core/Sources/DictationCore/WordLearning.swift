@@ -1,0 +1,35 @@
+import Foundation
+
+/// "Fix last dictation" (0.3): turns one correction into a My words entry, so the same mistake is fixed from the
+/// next dictation on. The screens only pick the words and call these.
+public enum WordLearning {
+
+    /// The words of a text as they are shown to click on (split at spaces).
+    public static func tokens(_ text: String) -> [String] {
+        text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    }
+
+    /// What was heard wrong: the clicked words from the first to the last (a gap is filled in, because the
+    /// listening wrote neighbouring words), without the punctuation around them.
+    public static func misheard(tokens: [String], selected: Set<Int>) -> String {
+        let valid = selected.filter { tokens.indices.contains($0) }
+        guard let first = valid.min(), let last = valid.max() else { return "" }
+        return tokens[first...last].joined(separator: " ")
+            .trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+    }
+
+    /// The word to save: the existing word with this spelling gets the wrong one added to "Heard as";
+    /// otherwise a new word. Nothing is added to "Heard as" when the wrong and the right spelling are the same
+    /// (then the word is only made known). Returns nil when the right spelling is empty.
+    public static func learn(wrong: String, right: String, words: [Word]) -> Word? {
+        let right = right.trimmingCharacters(in: .whitespacesAndNewlines)
+        let wrong = wrong.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !right.isEmpty else { return nil }
+        let addsHeard = !wrong.isEmpty && wrong != right.lowercased()
+        if var word = words.first(where: { !$0.removed && $0.text.compare(right, options: .caseInsensitive) == .orderedSame }) {
+            if addsHeard, !word.heardAs.contains(where: { $0.lowercased() == wrong }) { word.heardAs.append(wrong) }
+            return word
+        }
+        return Word(text: right, heardAs: addsHeard ? [wrong] : [])
+    }
+}

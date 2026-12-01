@@ -41,6 +41,21 @@ final class ScreensUITests: XCTestCase {
         #endif
     }
 
+    /// 0.3: the small "Fix last dictation" window from the menu bar (Mac only): click a word, it becomes "Heard as".
+    func testFixLastDictationWindow() throws {
+        #if os(macOS)
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample", "-open:fixLast"]
+        app.launch()
+        XCTAssertTrue(element(app, "fixLast.words").waitForExistence(timeout: 10))
+        element(app, "fixLast.word.1").click()
+        XCTAssertTrue(app.staticTexts["fixLast.heard"].waitForExistence(timeout: 5))
+        XCTAssertNotEqual(app.staticTexts["fixLast.heard"].label, "—")
+        #else
+        throw XCTSkip("The menu bar windows are on the Mac only.")
+        #endif
+    }
+
     func testAddWordShowsInList() {
         let app = launch("words")
         let add = element(app, "addWord")

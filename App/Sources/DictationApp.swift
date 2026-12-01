@@ -51,10 +51,31 @@ struct DictationApp: App {
                 .frame(minWidth: 720, minHeight: 480)
         }
         .defaultSize(width: 860, height: 600)
+        // 0.3: the app lives in the menu bar; the window opens from its menu (or by itself while a permission is missing).
+        .defaultLaunchBehavior(MacLaunch.mainWindow)
+        Window("Add word", id: "addWord") {
+            AddWordWindow()
+                .environmentObject(model.store)
+                .preferredColorScheme(Launch.scheme)
+        }
+        .windowResizability(.contentSize)
+        .windowLevel(.floating)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(Launch.value("open") == "addWord" ? .presented : .suppressed)
+        Window("Fix last dictation", id: "fixLast") {
+            FixLastWindow()
+                .environmentObject(model.store)
+                .preferredColorScheme(Launch.scheme)
+        }
+        .windowResizability(.contentSize)
+        .windowLevel(.floating)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(Launch.value("open") == "fixLast" ? .presented : .suppressed)
         MenuBarExtra {
             MenuBarMenu()
                 .environmentObject(model.dictation)
                 .environmentObject(model.router)
+                .environmentObject(model.store)
         } label: {
             MenuBarMark(dictation: model.dictation)
         }
@@ -96,10 +117,21 @@ struct MenuBarMark: View {
     }
 }
 
+/// Whether the big window opens when the app starts (0.3: only when it is needed).
+enum MacLaunch {
+    static var mainWindow: SceneLaunchBehavior {
+        if Launch.value("open") != nil { return .suppressed }          // pictures of a small window
+        if Launch.sample || Launch.part != nil || Launch.show != nil { return .presented }   // pictures, screen tests
+        // First start: the permissions are given in that window.
+        return Permission.allCases.allSatisfy(\.isGiven) ? .suppressed : .presented
+    }
+}
+
 /// The menu under the mark. It ends with Settings… and Quit, like every AMS menu bar app.
 struct MenuBarMenu: View {
     @EnvironmentObject private var dictation: Dictation
     @EnvironmentObject private var router: Router
+    @EnvironmentObject private var store: Store
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -111,6 +143,11 @@ struct MenuBarMenu: View {
         }
         .pickerStyle(.inline)
         Divider()
+        // 0.3: teach it a word without opening the big window.
+        Button("Add word…") { open("addWord") }
+        Button("Fix last dictation…") { open("fixLast") }
+            .disabled(store.library.liveTexts.isEmpty)
+        Divider()
         Button("Open AMS Dictation Companion") { show(.dictate) }
         Button("Texts") { show(.texts) }
         Divider()
@@ -118,6 +155,11 @@ struct MenuBarMenu: View {
             .keyboardShortcut(",")
         Button("Quit AMS Dictation Companion") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private func open(_ id: String) {
+        openWindow(id: id)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
     private func show(_ part: Part) {

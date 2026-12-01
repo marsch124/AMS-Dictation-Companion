@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.2.1"
+    public static let appVersion = "0.3"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -35,7 +35,8 @@ public enum Guide {
             "Tap the key twice to lock it on for a long text; tap once more to stop.",
             "Press Escape to cancel.",
             "It listens with the Mac's own microphone; in Settings › Microphone you can choose the one from the Mac's Sound settings instead.",
-            "The app lives in the menu bar and has a window too.",
+            "The app lives in the menu bar only, with no Dock icon.",
+            "Its window opens from the menu: Open AMS Dictation Companion, or Texts, or Settings….",
             "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
             "One click on a language switches it.",
         ]),
@@ -74,6 +75,16 @@ public enum Guide {
             "A short phrase is a short name that gives you a long text.",
             "Say \"my address\" and your whole address is written.",
             "A new or changed word counts from your next dictation on.",
+            "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
+        ]),
+        Part(key: "fix", title: "Fix a word from the menu bar", picture: "guide-mac-fix", lines: [
+            "Choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
+            "A small window shows your last text, each word as a button.",
+            "Click the word that went wrong; click its neighbour too when one word was written as two.",
+            "Type the right spelling in the box Right spelling and press Save.",
+            "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
+            "The text already written stays as it is; fix it there by hand once.",
+            "Add word… in the same menu opens a small window for a new word without the big window.",
         ]),
         Part(key: "whisper", title: "Whisper (Mac, optional)", picture: "guide-mac-whisper", lines: [
             "Whisper is a stronger listener, better with accents and with Swedish and English mixed.",
@@ -117,6 +128,7 @@ public enum Guide {
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
         Sign(mark: "Tick by a language in the menu bar", meaning: "The language that is chosen now."),
+        Sign(mark: "Word with a coloured background in Fix last dictation", meaning: "The words that were heard wrong."),
         Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
     ]
 
@@ -131,6 +143,20 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.3", date: "1 December 2026", items: [
+            "Mac: the app now lives in the menu bar only. Before: it had a Dock icon and opened its big window at every start. Now: no Dock icon, and the window stays closed until you ask for it.",
+            "Everything starts from the microphone mark in the menu bar. Its menu has Open AMS Dictation Companion, Texts and Settings… as before; the window still opens from there, for My words, Texts, Styles and Settings.",
+            "One exception: at the very first start, while a permission is still missing, the window opens by itself so you can give the permissions.",
+            "New in the menu bar menu: Add word…. It opens a small window that floats above the app you are in, with Word and Heard as (optional), and Cancel and Save. Escape is Cancel and Return is Save. You no longer have to open the big window to add a word.",
+            "New in the menu bar menu: Fix last dictation…. It opens a small floating window that shows the text you dictated last, each word as a button.",
+            "Click the word that went wrong. When one word was written as two (for example \"lind quist\"), click the neighbouring word too. The box Right spelling fills with what you clicked; type the right spelling and press Save.",
+            "The app then adds the right spelling to My words, with the wrong one under Heard as. When that word is already in My words, it adds the wrong one to that word's Heard as instead. From your next dictation on, the mistake is corrected.",
+            "The text already written stays as it is; fix it there by hand once.",
+            "Fix last dictation… is grey until something has been dictated. If nothing has been dictated yet, the window says \"Nothing dictated yet.\"",
+            "Signs: a word with a coloured background in Fix last dictation is a word that was heard wrong; it is listed in Signs in this app.",
+            "How it works: the Mac part now says the app lives in the menu bar only; My words tells about the two quick ways; a new part \"Fix a word from the menu bar\" has its own picture.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.2.1", date: "1 December 2026", items: [
             "On the Mac, the app's file is now called \"AMS Dictation Companion\" with spaces, like your other apps, so Finder, Alfred and Spotlight show it that way. Before: \"AMSDictationCompanion\".",
             "Nothing else changes: your words, settings and the name on the iPhone stay the same.",

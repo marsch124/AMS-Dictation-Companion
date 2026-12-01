@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.2.1 — specification
+# AMS Dictation Companion 0.3 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -16,7 +16,10 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - While holding (or locked): tap Shift to change the style; tap Control to change the language.
 - The Mac asks once for three permissions: Microphone; Input Monitoring (to notice the hold key); Accessibility (to insert the text).
 - If the app may not insert text (permission missing), the text is put on the clipboard.
-- The app lives in the menu bar (microphone mark; red while it listens) and has a window.
+- The app lives in the menu bar only (microphone mark; red while it listens); no Dock icon (0.3).
+- The big window does not open at start. It opens from the menu: "Open AMS Dictation Companion", "Texts", "Settings…", and holds My words, Texts, Styles and Settings.
+- Exception: at the very first start, while a permission is missing, the window opens by itself so the permissions can be given.
+- The menu also has "Add word…" and "Fix last dictation…" (see §7).
 
 ## 3. The pill
 - A small dark pill at the bottom of the screen, shown while listening.
@@ -52,6 +55,9 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Each has optional "heard as" spellings that get replaced by the word.
 - The listening learns the words (Learn My words, 0.2): they are handed to Apple's dictation listener as hints with every dictation, and to Whisper as its prompt; "heard as" replacements still apply afterwards.
 - Footnote on the page: "The listening learns these words from your next dictation on."
+- Mac, two quick ways from the menu bar menu (0.3), each a small floating window, no big window needed:
+  - "Add word…": fields "Word" and "Heard as (optional)"; Cancel and Save (Escape is Cancel, Return is Save).
+  - "Fix last dictation…": shows the last dictated text, each word a button; click the wrong word (and a neighbour when one word was written as two); box "Right spelling"; Save adds the right spelling to My words with the wrong one under "Heard as", or adds the wrong one to the "Heard as" of a word already in My words. Greyed out until something has been dictated; "Nothing dictated yet." if there is nothing.
 
 ## 8. Short phrases
 - Say a short name (for example "my address") and get the long text.
@@ -71,6 +77,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 
 ## 11. Settings
 - Hold key, language, start at login (Mac), permissions (Mac), How it works, What's new, version number.
+- Mac (0.3): Settings opens from the menu bar menu ("Settings…"); there is no Dock icon.
 - Row "My words" in "Languages on this device": "Learned (N words)" or "No words yet"; while English or German still waits for its dictation pack, it adds "— Deutsch after its update".
 - Mac: section "Whisper (Mac)" with switch "Use Whisper"; states "Not on this Mac — about 1.6 GB, fetched once when you turn it on", "Downloading… 42 %" (Cancel), "Preparing… the first time this takes about 10 minutes", "Ready" (green tick, Remove Whisper), "On this Mac, switched off" (Remove Whisper), "Could not download" / "Could not start Whisper" (orange dot, Try again).
 - How it works has a part "Signs in this app".
@@ -90,6 +97,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | No sound — is the microphone muted? | The recording was silent |
 | Green tick by Whisper (Settings) | Whisper is ready |
 | Tick by a language in the menu bar menu | The chosen language |
+| Word with a coloured background in Fix last dictation | The words that were heard wrong |
 
 ## Not in 0.2
 - A keyboard for iPhone and iPad: later.
@@ -180,3 +188,33 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 
 ## 0.2.1 (1 Dec 2026)
 - The Mac app file is "AMS Dictation Companion.app" (PRODUCT_NAME with spaces); the module and the executable keep the name AMSDictationCompanion, so no code changed. Bundle id unchanged.
+
+## 0.3 (1 December 2026)
+**The app lives in the menu bar (Mac only)**
+- Before: Dock icon, and the big window opened at every start. Now: no Dock icon, and the window stays closed until asked for.
+- Technical: `NSApp.setActivationPolicy(.accessory)` at launch. The main `Window` uses `.defaultLaunchBehavior(.suppressed)`, unless a permission is missing (first start) or a launch word asks for it (pictures and checks).
+- The menu under the microphone mark: language list, "Add word…", "Fix last dictation…", "Open AMS Dictation Companion", "Texts", "Settings…", Quit as before.
+
+**Add word… (menu bar)**
+- A new `Window` scene "addWord" with `.windowLevel(.floating)` and `.windowResizability(.contentSize)`: a small window above the app you are in.
+- Fields "Word" and "Heard as (optional)"; Cancel and Save; Escape is Cancel, Return is Save. Save writes into My words like the page does; the word counts from the next dictation on.
+
+**Fix last dictation… (menu bar)**
+- A new `Window` scene "fixLast" with `.windowLevel(.floating)` and `.windowResizability(.contentSize)`.
+- Shows the text dictated last, each word as a button. Clicking selects a word (a coloured background, a sign in §13); neighbouring words can be selected too, for one word written as two (example: "lind quist" for "Lindqvist", invented).
+- The misheard phrase is the selected words from first to last, punctuation trimmed (`WordLearning.misheard`).
+- The box "Right spelling" fills with the clicked words; the owner types the right spelling; Save.
+- The rule is `WordLearning.learn(wrong:right:words:)` in DictationCore, with a data test: if the right spelling is already a word in My words, the wrong phrase is added to its "Heard as"; otherwise a new word is added with the wrong phrase under "Heard as". Nothing is added twice.
+- From the next dictation on, `Rules.tidy` replaces the mistake. The text already written is not touched.
+- The menu item is disabled until something has been dictated; with no text the window says "Nothing dictated yet."
+
+**Paper**
+- How it works: the Mac part (menu bar only, window from the menu), the My words part (two quick ways), a new part "Fix a word from the menu bar" (picture `guide-mac-fix`). §13 gets one new sign. `Guide.appVersion` is "0.3"; nothing changes on iPhone and iPad.
+
+**Seen before shipping (1 Dec 2026, Mac look copy with invented sample data)**
+- Fix last dictation by day and by night: words laid out like a sentence, a picked word filled orange, "Heard as" shows it without its comma, Right spelling filled, Cancel and Save side by side (the guide picture). First try had a big empty space under the text box; now the window is as tall as its content.
+- Add word by night: first try opened 900 points wide, then cut off; now 440 × 250 points with the heading, both boxes and Cancel/Save (`WordEditor(sheetHeight:)`).
+- The app runs as a menu-bar app: `lsappinfo` reports `ApplicationType = UIElement` (no Dock icon).
+- Rule test `testFixLastDictationLearnsTheRightSpelling` green (32 rule tests); a screen test `testFixLastDictationWindow` (Mac) was written, not run locally.
+- NOT tried for real: the two new menu items in the real menu bar (opening, focus above another app), the first start without permissions opening the window by itself, Escape/Return in the small windows.
+- `Tools/winid` now also finds floating windows (layer up to 20; measured 19) and skips SwiftUI's hidden 500 × 500 helper window.

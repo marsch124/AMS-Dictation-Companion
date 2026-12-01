@@ -212,6 +212,33 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(LanguagePick.pick(oneWord), "one word is not enough")
     }
 
+    // MARK: Fix last dictation (0.3)
+
+    func testFixLastDictationLearnsTheRightSpelling() {
+        let tokens = WordLearning.tokens("Please call lind quist, about Sampletown.")
+        XCTAssertEqual(WordLearning.misheard(tokens: tokens, selected: [2, 3]), "lind quist", "comma trimmed")
+        XCTAssertEqual(WordLearning.misheard(tokens: tokens, selected: [3, 2]), "lind quist", "order of clicks does not matter")
+        XCTAssertEqual(WordLearning.misheard(tokens: tokens, selected: [5]), "Sampletown")
+        XCTAssertEqual(WordLearning.misheard(tokens: tokens, selected: []), "")
+
+        // New word: the wrong spelling goes under "Heard as", lower-case.
+        let new = WordLearning.learn(wrong: "Lind Quist", right: "Lindqvist", words: [])
+        XCTAssertEqual(new?.text, "Lindqvist")
+        XCTAssertEqual(new?.heardAs, ["lind quist"])
+        XCTAssertEqual(Rules.spell("Ask lind quist today", words: [new!]), "Ask Lindqvist today")
+
+        // Known word: the wrong spelling is added once, the word keeps its id.
+        let known = Word(text: "Lindqvist", heardAs: ["lindkvist"])
+        let updated = WordLearning.learn(wrong: "lind quist", right: "lindqvist", words: [known])
+        XCTAssertEqual(updated?.id, known.id)
+        XCTAssertEqual(updated?.heardAs, ["lindkvist", "lind quist"])
+        XCTAssertEqual(WordLearning.learn(wrong: "lindkvist", right: "Lindqvist", words: [known])?.heardAs, ["lindkvist"])
+
+        // Same spelling: only made known. Empty: nothing.
+        XCTAssertEqual(WordLearning.learn(wrong: "Brixtorp", right: "Brixtorp", words: [])?.heardAs, [])
+        XCTAssertNil(WordLearning.learn(wrong: "x", right: "  ", words: []))
+    }
+
     func testNoiseAloneWritesNothing() {
         // Measured with 2.4 seconds of hiss: two listeners heard nothing, one heard "you", 0.63 sure.
         let hiss = [
