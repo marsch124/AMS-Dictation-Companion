@@ -448,6 +448,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
     }
+    /// 0.3.1: opening the app again (Alfred, Finder, Spotlight) opens its window. Before, nothing happened, and with
+    /// the menu-bar microphone hidden (behind the notch, or in a menu-bar tidying app) there was no way in.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        NotificationCenter.default.post(name: .openMainWindow, object: nil)
+        return false
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
             AppModel.shared.mac.start()

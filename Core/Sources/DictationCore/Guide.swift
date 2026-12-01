@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.3"
+    public static let appVersion = "0.3.1"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -37,6 +37,8 @@ public enum Guide {
             "It listens with the Mac's own microphone; in Settings › Microphone you can choose the one from the Mac's Sound settings instead.",
             "The app lives in the menu bar only, with no Dock icon.",
             "Its window opens from the menu: Open AMS Dictation Companion, or Texts, or Settings….",
+            "Opening the app again from Alfred, Finder or Spotlight opens its window.",
+            "If you cannot see the microphone in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app.",
             "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
             "One click on a language switches it.",
         ]),
@@ -143,6 +145,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.3.1", date: "1 December 2026", items: [
+            "Mac: opening the app again — from Alfred, Finder or Spotlight — now opens its window. Before: nothing happened when the app was already running, and with its menu-bar microphone hidden (behind the camera notch or in a menu-bar tidying app) there was no way in.",
+            "Where the menu-bar microphone is: macOS shows menu-bar icons only to the right of the camera notch; when that space is full, the microphone is hidden. A menu-bar tidying app can show it, and you can move it into the always-shown part.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.3", date: "1 December 2026", items: [
             "Mac: the app now lives in the menu bar only. Before: it had a Dock icon and opened its big window at every start. Now: no Dock icon, and the window stays closed until you ask for it.",
             "Everything starts from the microphone mark in the menu bar. Its menu has Open AMS Dictation Companion, Texts and Settings… as before; the window still opens from there, for My words, Texts, Styles and Settings.",

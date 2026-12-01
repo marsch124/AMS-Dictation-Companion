@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.3 — specification
+# AMS Dictation Companion 0.3.1 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -19,6 +19,8 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - The app lives in the menu bar only (microphone mark; red while it listens); no Dock icon (0.3).
 - The big window does not open at start. It opens from the menu: "Open AMS Dictation Companion", "Texts", "Settings…", and holds My words, Texts, Styles and Settings.
 - Exception: at the very first start, while a permission is missing, the window opens by itself so the permissions can be given.
+- Opening the app again (Alfred, Finder, Spotlight) while it runs opens the big window (0.3.1).
+- If the microphone is not visible in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app (0.3.1).
 - The menu also has "Add word…" and "Fix last dictation…" (see §7).
 
 ## 3. The pill
@@ -218,3 +220,10 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 - Rule test `testFixLastDictationLearnsTheRightSpelling` green (32 rule tests); a screen test `testFixLastDictationWindow` (Mac) was written, not run locally.
 - NOT tried for real: the two new menu items in the real menu bar (opening, focus above another app), the first start without permissions opening the window by itself, Escape/Return in the small windows.
 - `Tools/winid` now also finds floating windows (layer up to 20; measured 19) and skips SwiftUI's hidden 500 × 500 helper window.
+
+## 0.3.1 (1 December 2026)
+- `applicationShouldHandleReopen` posts a notification; the menu-bar mark's view (always alive) opens the "main" window with `openWindow` and activates the app.
+- Found 1 Dec: the owner's menu bar had no room right of the notch (macOS 26 shows status items only there), so the Dictation microphone was hidden in AMS Tidy Bar's drawer.
+- Nothing changes on iPhone and iPad.
+
+**Seen before shipping:** the Mac look copy started with only the small Add word window (big window suppressed); `open` on the running app (what Alfred, Finder and Spotlight do) made the 860 × 600 main window appear. Not tried: Alfred itself on his Mac.

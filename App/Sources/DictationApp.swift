@@ -101,10 +101,25 @@ struct DictationApp: App {
 }
 
 #if os(macOS)
+extension Notification.Name {
+    /// Asks for the big window (the app was opened again while running, 0.3.1).
+    static let openMainWindow = Notification.Name("AMSDictationOpenMainWindow")
+}
+
 /// The mark in the menu bar: a microphone, red while it listens.
+/// It is the one view that is always alive, so it also opens the big window when the app is opened again.
 struct MenuBarMark: View {
     @ObservedObject var dictation: Dictation
+    @Environment(\.openWindow) private var openWindow
     var body: some View {
+        mark
+            .onReceive(NotificationCenter.default.publisher(for: .openMainWindow)) { _ in
+                openWindow(id: "main")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
+    }
+
+    @ViewBuilder private var mark: some View {
         if dictation.isListening {
             Image(systemName: "mic.fill")
                 .symbolRenderingMode(.palette)
