@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.3.2"
+    public static let appVersion = "0.4"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -57,7 +57,15 @@ public enum Guide {
             "The page Dictate has a big round microphone button.",
             "Tap it to start and tap it again to stop.",
             "The text appears below, with Copy and Share.",
-            "A keyboard that works in other apps comes later.",
+            "The microphone keyboard (next part) dictates inside other apps.",
+        ]),
+        Part(key: "keyboard", title: "Keyboard (iPhone and iPad)", picture: "guide-keyboard", lines: [
+            "Turn it on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation, then tap it and turn on Allow Full Access.",
+            "In any app, tap the globe to switch to the AMS Dictation keyboard.",
+            "Tap the big blue microphone, \"Tap to dictate\": AMS Dictation opens and listens at once, with a red Stop button.",
+            "Tap Done, wait for \"Ready — go back\", then tap ◀ at the top left to return to the app you were in.",
+            "The keyboard puts the text in by itself; a text waits at most 10 minutes.",
+            "The style button steps through Tidied, Short, Polite, Notes and As spoken; the globe goes back to Apple's keyboard.",
         ]),
         Part(key: "languages", title: "Languages", picture: "guide-settings", lines: [
             "You can speak English, Svenska or Deutsch.",
@@ -138,6 +146,8 @@ public enum Guide {
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
         Sign(mark: "Tick by a language in the menu bar", meaning: "The language that is chosen now."),
         Sign(mark: "Word with a coloured background in Fix last dictation", meaning: "The words that were heard wrong."),
+        Sign(mark: "Blue microphone on the keyboard", meaning: "Tap to dictate in AMS Dictation."),
+        Sign(mark: "Green tick \"Ready — go back\"", meaning: "The text waits for the keyboard."),
         Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
     ]
 
@@ -152,6 +162,19 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4", date: "1 December 2026", items: [
+            "NEW on iPhone and iPad: the microphone keyboard \"AMS Dictation\". Before: you could dictate only inside the app and copy the text across; the keyboard was \"later\". Now: it types your dictation into any app.",
+            "Turn it on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation, then tap it and turn on Allow Full Access. Full Access is needed so the keyboard can pick up the text the app wrote; nothing leaves the device. In any app, tap the globe to switch to it.",
+            "The keyboard has a big blue microphone button \"Tap to dictate\", a style button (tap to step through Tidied, Short, Polite, Notes, As spoken), delete, space, return, and the globe (back to Apple's keyboard).",
+            "Tapping the microphone opens AMS Dictation, which starts listening at once: a full page with \"Listening…\", a big red Stop button and Cancel. Apple does not let a keyboard use the microphone itself, so this short trip into the app is needed.",
+            "Tap Done and the text is made. The page then says \"Ready — go back\", shows the text and \"Tap ◀ at the top left to go back\". Since iOS 26.4 the trip back is one tap at the top left.",
+            "Back in the first app, the keyboard puts the text in by itself. A text waits at most 10 minutes; after that it is dropped.",
+            "If Allow Full Access is off, the keyboard says \"Turn on Allow Full Access\" and shows the steps.",
+            "Fixed on the Mac: the big window opened by itself at the start again in 0.3.2. Cause: macOS reopened windows that were open when the app last quit. Now: the app never lets macOS restore its window; it opens only from the menu-bar menu, or when you open the app again from Alfred, Finder or Spotlight.",
+            "How it works: new part \"Keyboard (iPhone and iPad)\"; the part Dictate on iPhone and iPad no longer says the keyboard comes later.",
+            "Signs: new \"Blue microphone on the keyboard\" (tap to dictate in AMS Dictation) and \"Green tick Ready — go back\" (the text waits for the keyboard).",
+            "Mac: nothing else changes.",
+        ]),
         Release(version: "0.3.2", date: "1 December 2026", items: [
             "Mac: the big window never opens by itself any more. Before (0.3): it opened at the start whenever macOS reported a missing permission. Now: it opens only from the menu-bar menu, or when you open the app again from Alfred, Finder or Spotlight.",
             "Mac: a missing permission is now said by the pill at the bottom of the screen. About 2 seconds after the app starts it shows, for 12 seconds, an orange dot, \"Input Monitoring is not allowed\" (or Microphone, or Accessibility) and a button Allow. Allow opens the right page of System Settings.",

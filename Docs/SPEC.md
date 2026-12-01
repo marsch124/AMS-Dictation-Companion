@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.3.2 — specification
+# AMS Dictation Companion 0.4 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -19,6 +19,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - The app lives in the menu bar only (microphone mark; red while it listens); no Dock icon (0.3).
 - The big window does not open at start. It opens from the menu: "Open AMS Dictation Companion", "Texts", "Settings…", and holds My words, Texts, Styles and Settings.
 - The big window never opens by itself (0.3.2; in 0.3 it opened at the first start while a permission was missing). A missing permission is said by the pill instead (§3).
+- Window restoration (0.4): in 0.3.2 the big window opened by itself at the start again, because macOS reopened windows that were open when the app last quit. The app now never lets macOS restore its window; it opens only from the menu-bar menu or when the app is opened again.
 - Opening the app again (Alfred, Finder, Spotlight) while it runs opens the big window (0.3.1).
 - If the microphone is not visible in the menu bar, it is hidden behind the camera notch or in a menu-bar tidying app (0.3.1).
 - The menu also has "Add word…" and "Fix last dictation…" (see §7).
@@ -36,7 +37,18 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - A page "Dictate" in the app.
 - A big round microphone button: tap to start, tap to stop.
 - Then the text, with Copy and Share.
-- A keyboard for other apps comes later.
+- A keyboard for other apps (0.4): see §4a.
+
+## 4a. Keyboard (iPhone and iPad, 0.4)
+- A keyboard extension "AMS Dictation". Turn on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation; tap it and turn on Allow Full Access (needed to read the hand-over item; nothing leaves the device). In any app the globe switches to it.
+- Keys: a big blue microphone button "Tap to dictate"; a style button (tap steps through Tidied, Short, Polite, Notes, As spoken); delete; space; return; the globe (back to Apple's keyboard).
+- Tapping the microphone opens the app with the URL `amsdictation://keyboard?style=<raw>` (`<raw>` = the raw value of the chosen style). The app starts listening at once: a full page with "Listening…", a big red Stop button and Cancel.
+- Apple does not let a keyboard use the microphone, so the short trip into the app is needed. Since iOS 26.4 the way back is one tap on ◀ at the top left.
+- Tap Done: the text is made in the chosen style. The page says "Ready — go back" (green tick), shows the text and "Tap ◀ at the top left to go back".
+- Hand-over: one item in the shared keychain, in the app's own keychain group `D24ENP83QQ.com.schabbauer.AMSDictationCompanion`, key `keyboardHandoff`, value JSON `{id, text, made}` (`made` = the time it was made).
+- Freshness: a text is used only within 10 minutes of `made`; an older one is dropped.
+- When the keyboard appears again in the first app, it reads the item, inserts the text, and deletes the item. Without Full Access the keyboard cannot read the item; it shows "Turn on Allow Full Access" with the steps.
+- Nothing changes on the Mac.
 
 ## 5. Languages
 - English, Svenska, Deutsch, or Automatic (listens in all three and keeps the one that fits).
@@ -100,6 +112,8 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Orange dot on a Settings permission row or in the pill | Permission missing |
 | Green tick on a Settings permission row | Permission given |
 | Two letters EN, SV or DE on a text row | Its language |
+| Blue microphone on the keyboard | Tap to dictate in AMS Dictation |
+| Green tick "Ready — go back" | The text waits for the keyboard |
 | No sound — is the microphone muted? | The recording was silent |
 | Green tick by Whisper (Settings) | Whisper is ready |
 | Tick by a language in the menu bar menu | The chosen language |
@@ -243,3 +257,8 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 - Nothing changes on iPhone and iPad.
 
 **Seen before shipping (Mac look copy, invented sample data):** the Fix last dictation panel (opened by `-open:fixLast`, now an NSPanel) by day; the pill states "✓ Pasted · Fix a word" by night and "• Input Monitoring is not allowed · Allow" by day (`-pillDemo:done|missing` on the Dictate page). Rule tests green. NOT tried for real: clicking the floating pill's buttons on his screen, the start-up permission note, the keyboard going back to the app after Save.
+
+## 0.4 (1 December 2026)
+- NEW: keyboard extension for iPhone and iPad (§4a): URL `amsdictation://keyboard?style=<raw>`, hand-over through the shared keychain item (group `D24ENP83QQ.com.schabbauer.AMSDictationCompanion`, key `keyboardHandoff`, JSON `{id,text,made}`), fresh for 10 minutes, inserted when the keyboard appears and then deleted; Full Access required.
+- Mac fix: macOS state restoration reopened the big window at the start (the 0.3.2 symptom, cause found). The app now never lets macOS restore its window.
+- Guide: new part "Keyboard (iPhone and iPad)" (no picture yet), two new signs; `Guide.appVersion` is "0.4".

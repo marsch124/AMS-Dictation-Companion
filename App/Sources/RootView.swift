@@ -27,6 +27,30 @@ struct RootView: View {
             #endif
         }
         .tint(router.part.colour)
+        #if os(iOS)
+        // 0.4: the keyboard opens the app with amsdictation://keyboard?style=… → listen at once on a full page.
+        .onOpenURL { url in
+            if let style = KeyboardHandoff.request(from: url) { router.keyboardStyle = style }
+        }
+        .fullScreenCover(item: Binding(get: { router.keyboardStyle.map(KeyboardAsk.init) },
+                                       set: { router.keyboardStyle = $0?.style })) { ask in
+            KeyboardSessionView(style: ask.style) { router.keyboardStyle = nil }
+        }
+        .overlay(alignment: .bottom) {
+            // Pictures only: the keyboard as it looks under another app's text.
+            if let demo = Launch.value("keyboardDemo") {
+                let state = { () -> KeyboardState in
+                    let s = KeyboardState(); s.style = .polite; s.fullAccess = demo != "noaccess"; return s
+                }()
+                KeyboardView(state: state) {
+                    AnyView(Image(systemName: "globe").font(.title3).frame(width: 48, height: 42)
+                        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 8)))
+                }
+                .frame(height: 250)
+                .background(Color(uiColor: .systemGray5))
+            }
+        }
+        #endif
     }
 
     private var split: some View {

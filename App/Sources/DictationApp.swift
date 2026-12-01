@@ -35,6 +35,8 @@ final class Router: ObservableObject {
         #endif
         return Launch.part ?? .dictate
     }()
+    /// 0.4: set when the keyboard opened the app; shows the listening page in that style.
+    @Published var keyboardStyle: Style? = Launch.value("keyboard").flatMap(Style.init(rawValue:))
 }
 
 @main
@@ -53,6 +55,9 @@ struct DictationApp: App {
         .defaultSize(width: 860, height: 600)
         // The app lives in the menu bar; the window opens from its menu or when the app is opened again (0.3.2: never by itself).
         .defaultLaunchBehavior(MacLaunch.mainWindow)
+        // 0.4: macOS reopened the window at start when it was open at the last quit ("Restoring windows" in his log,
+        // 1 Dec 15:30) — that overrode the suppressed launch behaviour.
+        .restorationBehavior(.disabled)
         MenuBarExtra {
             MenuBarMenu()
                 .environmentObject(model.dictation)
@@ -81,6 +86,11 @@ struct DictationApp: App {
             .task { await model.dictation.checkLanguages() }
     }
 }
+
+#if os(iOS)
+/// The keyboard's request, as an item for the full-screen page.
+struct KeyboardAsk: Identifiable { let style: Style; var id: String { style.rawValue } }
+#endif
 
 #if os(macOS)
 extension Notification.Name {

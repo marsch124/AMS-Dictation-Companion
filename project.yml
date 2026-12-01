@@ -14,7 +14,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     # The version lives here only; the Info.plist reads it from these two.
-    MARKETING_VERSION: "0.3.2"
+    MARKETING_VERSION: "0.4"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   DictationCore:
@@ -29,9 +29,16 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - path: App/Sources
+      - path: App/Shared
+      # The keyboard's look, also inside the app for pictures (-keyboardDemo:full|noaccess).
+      - path: Keyboard/Sources/KeyboardView.swift
       - path: App/Resources
     dependencies:
       - package: DictationCore
+      # 0.4: the microphone keyboard, iPhone and iPad only.
+      - target: AMSDictationKeyboard
+        platformFilter: iOS
+        embed: true
       - package: WhisperKit
         product: WhisperKit
         platformFilters: [macOS]
@@ -78,10 +85,48 @@ targets:
             NSUbiquitousContainerName: AMS Dictation Companion
             NSUbiquitousContainerSupportedFolderLevels: None
         UIApplicationSupportsIndirectInputEvents: true
+        # 0.4: the keyboard opens the app with amsdictation://keyboard?style=…
+        CFBundleURLTypes:
+          - CFBundleURLName: com.schabbauer.AMSDictationCompanion
+            CFBundleURLSchemes: [amsdictation]
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  AMSDictationKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard/Sources
+      - path: App/Shared
+    dependencies:
+      - package: DictationCore
+    entitlements:
+      path: Keyboard/Config/Keyboard.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)com.schabbauer.AMSDictationCompanion]
+    settings:
+      base:
+        PRODUCT_NAME: AMSDictationKeyboard
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSDictationCompanion.Keyboard
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Keyboard/Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Keyboard/Config/Info.plist
+      properties:
+        CFBundleDisplayName: AMS Dictation
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: mul
+            RequestsOpenAccess: true
   AMSDictationCompanionUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS, macOS]
