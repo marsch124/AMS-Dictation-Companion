@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1.4"
+    public static let appVersion = "0.1.5"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -33,7 +33,7 @@ public enum Guide {
             "The hold key starts as the Globe key; Settings can change it to Right Option, Right Command or Right Control.",
             "Tap the key twice to lock it on for a long text; tap once more to stop.",
             "Press Escape to cancel.",
-            "It listens through whichever microphone the Mac is using, also a headset.",
+            "It listens with the Mac's own microphone; in Settings › Microphone you can choose the one from the Mac's Sound settings instead.",
             "The app lives in the menu bar and has a window too.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
@@ -59,6 +59,7 @@ public enum Guide {
             "Tidied keeps your own words, drops the \"um\" and adds commas and full stops.",
             "Short is for messages, Polite is for mail and Notes makes bullet points.",
             "As spoken keeps every word.",
+            "Tidied is instant; Short, Polite and Notes take a few seconds, because Apple's writing help rewrites them.",
             "On the Mac the app you are in picks the style: Mail is Polite, Messages is Short, Notes is Notes, all others are Tidied.",
             "The page Styles lists the apps and lets you change each one.",
         ]),
@@ -97,6 +98,7 @@ public enum Guide {
         Sign(mark: "Orange dot on a Settings row", meaning: "A permission is missing."),
         Sign(mark: "Green tick on a Settings row", meaning: "The permission is given."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
+        Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
     ]
 
     // MARK: - What's new
@@ -110,6 +112,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.1.5", date: "1 December 2026", items: [
+            "Mac: the app now listens with the Mac's own microphone. Before: it used the microphone from the Mac's Sound settings, such as your AirPods Max, which need about 3 seconds to switch on, so the first words were lost. Now: nothing is lost.",
+            "New Settings row Microphone: \"The Mac's own microphone\" (the default) or \"As in the Mac's Sound settings\". A line under it says which microphone is in use now.",
+            "When a recording has no sound at all, the app now says \"No sound — is the microphone muted?\". Before: it said nothing.",
+            "Faster: the style Tidied is now instant, about 1 to 2 seconds from letting go to the text. Before: it waited 4 to 10 seconds for Apple's writing help. Short, Polite and Notes still use the writing help and take a few seconds. The Tidied line in the style list now ends with \"Instant.\".",
+            "Small fix: a second key press while the text is being written can no longer finish the same recording twice.",
+        ]),
         Release(version: "0.1.4", date: "1 December 2026", items: [
             "Fixed: the orange line “Looking for your words and texts in iCloud…” came back at every start, so you had to press Start without waiting each time.",
             "Now the app remembers your answer on this device: the line shows once and not again.",

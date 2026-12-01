@@ -63,6 +63,10 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(Styles.style(forBundleID: "com.apple.mail", chosen: removed), .polite)
     }
 
+    func testOnlyShortPoliteAndNotesWaitForTheWritingHelp() {
+        XCTAssertEqual(Style.allCases.filter(\.usesWritingHelp), [.short, .polite, .notes])
+    }
+
     func testInstructionsPerStyle() {
         XCTAssertNil(Styles.instructions(style: .asSpoken, language: .en, words: []))
         let notes = Styles.instructions(style: .notes, language: .sv, words: [Word(text: "Norrtälje")])

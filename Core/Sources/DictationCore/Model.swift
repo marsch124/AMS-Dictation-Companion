@@ -53,7 +53,7 @@ public enum Style: String, Codable, CaseIterable, Sendable, Identifiable {
     /// One line for the style list.
     public var hint: String {
         switch self {
-        case .tidied: return "Your own words, without “um”, with commas and full stops."
+        case .tidied: return "Your own words, without “um”, with commas and full stops. Instant."
         case .short: return "Brief and relaxed, for messages."
         case .polite: return "Full sentences and paragraphs, for mail."
         case .notes: return "Bullet points, for notes."
@@ -70,6 +70,10 @@ public enum Style: String, Codable, CaseIterable, Sendable, Identifiable {
         case .asSpoken: return "quote.opening"
         }
     }
+    /// Short, Polite and Notes are rewritten by Apple's writing help (a few seconds); Tidied and As spoken are
+    /// done by the rules alone (instant) — his pick, 1 Dec 2026.
+    public var usesWritingHelp: Bool { self == .short || self == .polite || self == .notes }
+
     public var next: Style {
         let all = Style.allCases
         return all[(all.firstIndex(of: self)! + 1) % all.count]
