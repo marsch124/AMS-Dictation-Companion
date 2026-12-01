@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.2"
+    public static let appVersion = "0.2.1"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -131,6 +131,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.2.1", date: "1 December 2026", items: [
+            "On the Mac, the app's file is now called \"AMS Dictation Companion\" with spaces, like your other apps, so Finder, Alfred and Spotlight show it that way. Before: \"AMSDictationCompanion\".",
+            "Nothing else changes: your words, settings and the name on the iPhone stay the same.",
+        ]),
         Release(version: "0.2", date: "1 December 2026", items: [
             "New: Learn My words, on every device. Apple's listening now learns your My words list, in English, Svenska and Deutsch.",
             "Tried on a Mac with two invented names: before, it wrote \"Brito\" and \"Anika Wilma\"; now it writes \"Brixtorp\" and \"Annika Quellmar\".",

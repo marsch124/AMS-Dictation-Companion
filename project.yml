@@ -14,7 +14,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     # The version lives here only; the Info.plist reads it from these two.
-    MARKETING_VERSION: "0.2"
+    MARKETING_VERSION: "0.2.1"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   DictationCore:
@@ -43,7 +43,10 @@ targets:
         com.apple.developer.icloud-services: [CloudDocuments]
     settings:
       base:
-        PRODUCT_NAME: AMSDictationCompanion
+        # 1 Dec 2026: the app file reads "AMS Dictation Companion" (with spaces); inside it keeps its old joined name.
+        PRODUCT_NAME: "AMS Dictation Companion"
+        PRODUCT_MODULE_NAME: AMSDictationCompanion
+        EXECUTABLE_NAME: AMSDictationCompanion
         # The owner's app identity in App Store Connect — never change it.
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSDictationCompanion
         # iPhone AND iPad. iPad means all four orientations (upload error 90474).

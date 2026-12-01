@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.2 — specification
+# AMS Dictation Companion 0.2.1 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -176,3 +176,7 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
   - While other conversations were building apps (load average 38), Whisper took 2.7–3.0 s and once 5.7 s (past its limit → Apple's listening took over, as designed).
   - Seen once and not again in 6 more recordings: a third recording straight after two others came out 0.01 s long (then nothing is written, as for any recording under 0.3 s).
 - NOT tried for real: the Whisper download and preparation inside the sandboxed TestFlight app (same code, own folder; the first preparation will take about 10 minutes there too), the switch and states on screen with a real model, the menu bar list (built with SwiftUI's inline picker), Apple's German dictation pack (fetched by the app itself).
+
+
+## 0.2.1 (1 Dec 2026)
+- The Mac app file is "AMS Dictation Companion.app" (PRODUCT_NAME with spaces); the module and the executable keep the name AMSDictationCompanion, so no code changed. Bundle id unchanged.
