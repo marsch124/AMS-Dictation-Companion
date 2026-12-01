@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.3"
+    public static let appVersion = "0.4.4"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -168,6 +168,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.4", date: "1 December 2026", items: [
+            "Mac, your ask: the D in the menu-bar mark is no longer bold and sits one step further right, clear of the microphone's foot. Before: a heavy D touching the microphone. Now: a thin D with a small gap.",
+            "Nothing else changes.",
+        ]),
         Release(version: "0.4.3", date: "1 December 2026", items: [
             "Mac, your ask: History in the menu-bar menu. Right-click (or click) the microphone with the D › History: your last 10 texts, newest first, each with its time (today) or its day (earlier) and its first words.",
             "Click a text there and it is typed in again where your cursor is — your clipboard stays untouched.",

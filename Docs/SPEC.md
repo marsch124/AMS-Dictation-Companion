@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4.3 — specification
+# AMS Dictation Companion 0.4.4 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -274,3 +274,6 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 ## 0.4.3 (1 December 2026)
 - His ask: "access Dictation History by right clicking the menu icon". The MenuBarExtra menu (opens on left and right click) gets a submenu History: a hint line "Click a text to type it in again", the last `HistoryLine.count` = 10 live texts newest first, each `HistoryLine.line` = "HH:mm" today or "d MMM" earlier + two spaces + the text flattened to one line, cut at 45 letters with "…"; empty → "Nothing dictated yet"; then All texts… (opens the Texts page). A click types the text in 0.35 s later (after the menu closes) with `Inserter.insert` — never the clipboard, unless Accessibility is off.
 - 0.4.2's Mac build (14) failed to archive (the release ran while 0.4.3 was being written in the same folder); the Mac gets 0.4.2's change with 0.4.3. iPhone/iPad build 14 = 0.4.2.
+
+## 0.4.4 (1 December 2026)
+- His ask: "the D one pixel to the right, not bold". `MenuBarIcon`: canvas 18×16 pt (was 17), D = system font 8.5 pt regular (was 8 pt heavy), still drawn at the right edge, y −1.

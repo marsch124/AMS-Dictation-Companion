@@ -117,12 +117,12 @@ struct MenuBarMark: View {
     }
 }
 
-/// 0.4.1, his pick 6: a microphone with a small D at its foot — as small as the other menu-bar icons.
+/// 0.4.1, his pick 6: a microphone with a small D at its foot (0.4.4: thin D, one point further right) — as small as the other menu-bar icons.
 /// Drawn into one picture because a menu-bar label shows only a single image. Black-and-white (follows day and night),
 /// red while it listens.
 enum MenuBarIcon {
     static func image(listening: Bool) -> NSImage {
-        let size = NSSize(width: 17, height: 16)
+        let size = NSSize(width: 18, height: 16)
         let image = NSImage(size: size, flipped: false) { _ in
             let colour: NSColor = listening ? .systemRed : .black
             let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
@@ -133,7 +133,7 @@ enum MenuBarIcon {
                 mic.draw(in: NSRect(x: 0, y: (size.height - micSize.height) / 2, width: micSize.width, height: micSize.height))
             }
             let letter = NSAttributedString(string: "D", attributes: [
-                .font: NSFont.systemFont(ofSize: 8, weight: .heavy),
+                .font: NSFont.systemFont(ofSize: 8.5, weight: .regular),   // 0.4.4: not bold (his ask)
                 .foregroundColor: colour,
             ])
             letter.draw(at: NSPoint(x: size.width - letter.size().width, y: -1))
