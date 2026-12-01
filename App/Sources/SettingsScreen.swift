@@ -38,6 +38,15 @@ struct SettingsScreen: View {
                 .accessibilityIdentifier("settings.microphone")
                 Text(microphoneNote)
                     .font(.footnote).foregroundStyle(.secondary)
+                // 0.4.5, his ask: the pill a little see-through so the text below shows.
+                HStack {
+                    Text("Pill see-through")
+                    Slider(value: $pillSeeThrough, in: 0...0.7, step: 0.05)
+                        .accessibilityIdentifier("settings.pillSeeThrough")
+                    Text("\(Int((pillSeeThrough * 100).rounded())) %").monospacedDigit().frame(width: 44, alignment: .trailing)
+                }
+                Text("The pill shows at the bottom left of your screen while you speak. 0 % is solid.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Start when the Mac starts", isOn: Binding(get: { mac.startsAtLogin }, set: { mac.setStartsAtLogin($0) }))
                     .accessibilityIdentifier("settings.login")
                 #endif
@@ -221,6 +230,9 @@ struct SettingsScreen: View {
     }
 
     @AppStorage("microphone") private var microphone = MicChoice.builtIn.rawValue
+    #if os(macOS)
+    @AppStorage(PillLook.key) private var pillSeeThrough = PillLook.standard
+    #endif
 
     /// Which microphone is really used, and why the Mac's own one is the default.
     private var microphoneNote: String {

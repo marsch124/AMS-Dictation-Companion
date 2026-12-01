@@ -213,26 +213,27 @@ struct PillView: View {
     var onAllow: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 10) {
+        // 0.4.5, his asks: nothing bold, no padding to speak of, lighter coloured waves.
+        HStack(spacing: 6) {
             switch state {
             case .listening:
                 if locked {
-                    Image(systemName: "lock.fill").font(.caption).foregroundStyle(.white)
+                    Image(systemName: "lock").font(.caption).foregroundStyle(.white)
                         .accessibilityLabel("Locked on")
                 }
                 LevelBars(level: level)
-                Text(language).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.75))
-                Text(style).font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text(language).font(.caption).foregroundStyle(.white.opacity(0.75))
+                Text(style).font(.callout).foregroundStyle(.white)
                 Text("⇧ style · ⌃ language").font(.caption).foregroundStyle(.white.opacity(0.6))
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
-                Text("Writing…").font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text("Writing…").font(.callout).foregroundStyle(.white)
             case .note(let words):
-                Text(words).font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text(words).font(.callout).foregroundStyle(.white)
             case .done(let words):
-                Image(systemName: "checkmark").font(.callout.weight(.bold)).foregroundStyle(.green)
+                Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
                     .accessibilityHidden(true)
-                Text(words).font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text(words).font(.callout).foregroundStyle(.white)
                 Button(action: onFix) {
                     Label("Fix a word", systemImage: "character.cursor.ibeam")
                 }
@@ -240,7 +241,7 @@ struct PillView: View {
                 .accessibilityIdentifier("pill.fix")
             case .missing(let permission):
                 Circle().fill(.orange).frame(width: 8, height: 8).accessibilityHidden(true)
-                Text("\(permission.title) is not allowed").font(.callout.weight(.semibold)).foregroundStyle(.white)
+                Text("\(permission.title) is not allowed").font(.callout).foregroundStyle(.white)
                 Button(action: onAllow) {
                     Label("Allow", systemImage: "gearshape")
                 }
@@ -248,8 +249,8 @@ struct PillView: View {
                 .accessibilityIdentifier("pill.allow")
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 36)
+        .padding(.horizontal, 8)
+        .frame(height: 26)
         .background(Color(white: 0.11), in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
         .fixedSize()
@@ -262,29 +263,38 @@ struct PillView: View {
 struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(.callout)
             .foregroundStyle(.black)
-            .padding(.horizontal, 10).padding(.vertical, 4)
+            .padding(.horizontal, 8).padding(.vertical, 2)
             .background(.white.opacity(configuration.isPressed ? 0.7 : 0.92), in: Capsule())
             .contentShape(Capsule())
     }
 }
 
-/// Five bars that move with the voice.
+/// Five bars that move with the voice — 0.4.5: thin, each its own colour (his ask: coloured, much lighter).
 struct LevelBars: View {
     var level: Float
     private let shape: [CGFloat] = [0.45, 0.8, 1.0, 0.7, 0.4]
+    private let colours: [Color] = [.blue, .purple, .pink, .orange, .yellow]
     var body: some View {
-        HStack(alignment: .center, spacing: 3) {
+        HStack(alignment: .center, spacing: 2) {
             ForEach(0..<5, id: \.self) { i in
-                Capsule().fill(.white)
-                    .frame(width: 3, height: max(4, 22 * CGFloat(level) * shape[i]))
+                Capsule().fill(colours[i].opacity(0.9))
+                    .frame(width: 1.5, height: max(3, 16 * CGFloat(level) * shape[i]))
             }
         }
-        .frame(height: 22)
+        .frame(height: 16)
         .animation(.easeOut(duration: 0.12), value: level)
         .accessibilityHidden(true)
     }
+}
+
+/// 0.4.5: how see-through the pill is, chosen in Settings (0 % = solid … 70 %).
+enum PillLook {
+    static let key = "pillSeeThrough"
+    static let standard = 0.15
+    static var seeThrough: Double { UserDefaults.standard.object(forKey: key) as? Double ?? standard }
+    static var solidity: CGFloat { CGFloat(1 - min(max(seeThrough, 0), 0.7)) }
 }
 
 /// The pill's own little window: floats over everything, never takes the keyboard, lets clicks through.
@@ -308,13 +318,15 @@ final class PillWindow {
             return p
         }()
         panel.ignoresMouseEvents = !takesClicks
-        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height))
-        // On the screen the mouse is on, in the middle, a little above the bottom edge.
+        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height, alignment: .bottomLeading))
+        // 0.4.5, his ask: bottom LEFT of the screen the mouse is on (it sat in the middle, over text fields), no margin.
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrame(NSRect(x: area.midX - size.width / 2, y: area.minY + 18, width: size.width, height: size.height), display: true)
+            panel.setFrame(NSRect(x: area.minX + 4, y: area.minY + 4, width: size.width, height: size.height), display: true)
         }
+        // How solid the pill is (Settings › Pill: see-through); 1 = solid.
+        panel.alphaValue = PillLook.solidity
         panel.orderFrontRegardless()
     }
 

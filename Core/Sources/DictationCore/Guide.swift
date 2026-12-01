@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.4"
+    public static let appVersion = "0.4.5"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -48,7 +48,8 @@ public enum Guide {
             "One click on a language switches it.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
-            "While you speak, a small dark pill shows at the bottom of the screen.",
+            "While you speak, a small dark pill shows at the bottom left of the screen, out of the way of text fields.",
+            "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
             "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
@@ -144,7 +145,7 @@ public enum Guide {
     public static let signs: [Sign] = [
         Sign(mark: "Microphone with a small D in the menu bar", meaning: "AMS Dictation Companion; click it for its menu."),
         Sign(mark: "Red microphone with a D in the menu bar", meaning: "The app is listening."),
-        Sign(mark: "Pill with moving bars", meaning: "The app is listening."),
+        Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
         Sign(mark: "Green tick in the pill", meaning: "The text is in."),
@@ -168,6 +169,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.5", date: "1 December 2026", items: [
+            "Mac, your asks for the pill: it now sits at the bottom LEFT of the screen. Before: in the middle, often over the text field you were writing in.",
+            "The pill is slimmer: almost no space inside it (height 26 instead of 36 points, edges 8 instead of 16).",
+            "Nothing in the pill is bold any more — the language, the style, \"Writing…\", \"Typed in\" and its buttons are all in plain letters.",
+            "The voice bars are thin and coloured (blue, purple, pink, orange, yellow) instead of thick and white.",
+            "New in Settings › Dictating: Pill see-through, a slider from 0 % (solid) to 70 %. It starts at 15 %, so the text below shows through a little.",
+            "Signs in this app: \"Pill with moving coloured bars\".",
+        ]),
         Release(version: "0.4.4", date: "1 December 2026", items: [
             "Mac, your ask: the D in the menu-bar mark is no longer bold and sits one step further right, clear of the microphone's foot. Before: a heavy D touching the microphone. Now: a thin D with a small gap.",
             "Nothing else changes.",
