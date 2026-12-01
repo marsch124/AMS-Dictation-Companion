@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.2"
+    public static let appVersion = "0.4.3"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -41,7 +41,10 @@ public enum Guide {
             "The window never opens by itself, not even when a permission is missing; the pill tells you instead.",
             "Its mark in the menu bar is a small microphone with a D at its foot.",
             "If you cannot see it, it is hidden behind the camera notch or in a menu-bar tidying app.",
-            "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
+            "The menu under the microphone mark opens with a left or a right click.",
+            "Its History lists your last 10 texts, newest first, with the time; a click types that text in again where your cursor is.",
+            "History › All texts… opens the full list.",
+            "The menu also lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
             "One click on a language switches it.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
@@ -165,6 +168,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.3", date: "1 December 2026", items: [
+            "Mac, your ask: History in the menu-bar menu. Right-click (or click) the microphone with the D › History: your last 10 texts, newest first, each with its time (today) or its day (earlier) and its first words.",
+            "Click a text there and it is typed in again where your cursor is — your clipboard stays untouched.",
+            "History › All texts… opens the Texts page with every text of the last 30 days.",
+            "Before: your texts were only on the Texts page of the big window.",
+            "Mac: 0.4.2 (your clipboard is never touched) reaches the Mac with this version too.",
+        ]),
         Release(version: "0.4.2", date: "1 December 2026", items: [
             "Mac: your clipboard is no longer touched. Before: the app put the text on the clipboard, pressed ⌘V for you, and a second later put back only plain text — a copied picture, file or formatted text was lost, and the dictation landed in your clipboard history. Now: the text is typed straight in where your cursor is; whatever you had copied stays as it was.",
             "Line breaks (for example in Notes style) are typed as Shift-Return, so a chat app makes a new line instead of sending the message.",

@@ -170,6 +170,21 @@ struct MenuBarMenu: View {
         }
         .pickerStyle(.inline)
         Divider()
+        // 0.4.3, his ask: the last texts straight from the menu (left or right click); a click types it in again.
+        Menu("History") {
+            let recent = Array(store.library.liveTexts.prefix(HistoryLine.count))
+            if recent.isEmpty {
+                Text("Nothing dictated yet")
+            } else {
+                Text("Click a text to type it in again")
+                ForEach(recent) { entry in
+                    Button(HistoryLine.line(for: entry)) { typeAgain(entry.text) }
+                }
+            }
+            Divider()
+            Button("All texts…") { show(.texts) }
+        }
+        Divider()
         // 0.3: teach it a word without opening the big window.
         Button("Add word…") { AppModel.shared.mac.showAddWord() }
         Button("Fix last dictation…") { AppModel.shared.mac.showFix() }
@@ -182,6 +197,11 @@ struct MenuBarMenu: View {
             .keyboardShortcut(",")
         Button("Quit AMS Dictation Companion") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    /// The menu closes first and the keyboard goes back to the app below, then the text is typed (never pasted).
+    private func typeAgain(_ text: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { _ = Inserter.insert(text) }
     }
 
     private func show(_ part: Part) {
