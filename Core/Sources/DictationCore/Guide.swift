@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1.1"
+    public static let appVersion = "0.1.2"
     public static let date = "30 November 2026"
 
     // MARK: - How it works
@@ -33,6 +33,7 @@ public enum Guide {
             "The hold key starts as the Globe key; Settings can change it to Right Option, Right Command or Right Control.",
             "Tap the key twice to lock it on for a long text; tap once more to stop.",
             "Press Escape to cancel.",
+            "It listens through whichever microphone the Mac is using, also a headset.",
             "The app lives in the menu bar and has a window too.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
@@ -109,6 +110,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.1.2", date: "1 December 2026", items: [
+            "Fixed a crash on the Mac. Before: with a Bluetooth headset as the microphone (for example AirPods), the first try said \"The microphone could not start\" and the second try closed the app. Now: dictating works with a headset and the app stays open.",
+            "The cause: the app expected the sound at the Mac's usual rate (48,000 per second) and a headset delivers 24,000. Now the app records with Apple's simpler recorder, which takes any microphone: the Mac's own, a headset or a USB microphone.",
+            "You can switch microphones between dictations. Nothing else changed.",
+        ]),
         Release(version: "0.1.1", date: "30 November 2026", items: [
             "Fixed on the Mac and iPad: the orange iCloud line (\"Looking for your words and texts in iCloud…\") lay across the whole window and covered the word Dictate in the side list and the heading In any app. It now sits inside the page, under the page title, as wide as the page, and the side list is free.",
             "The button \"Start without waiting\" is now an orange button at the right end of that line.",

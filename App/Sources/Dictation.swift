@@ -5,10 +5,13 @@ import FoundationModels
 import DictationCore
 
 /// Records the voice into a short sound file and tells how loud it is. The file is removed as soon as it is text.
+///
+/// It uses Apple's simple recorder (AVAudioRecorder), which takes any microphone at any rate.
+/// 0.1 and 0.1.1 used an AVAudioEngine tap: with a Bluetooth headset (24,000 Hz instead of 48,000) the tap
+/// raised an Objective-C exception, which Swift cannot catch, and the app crashed. Never use a tap here.
 final class Recorder {
-    private let engine = AVAudioEngine()
-    private var file: AVAudioFile?
-    private var url: URL?
+    private var recorder: AVAudioRecorder?
+    private var meter: Timer?
     /// Called on the main thread with 0…1.
     var onLevel: ((Float) -> Void)?
 
@@ -17,46 +20,52 @@ final class Recorder {
         var errorDescription: String? { "No microphone was found." }
     }
 
+    /// Call on the main thread.
     func start() throws {
+        _ = stop()
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .default)
         try session.setActive(true)
         #endif
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw RecordError.noMicrophone }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-" + UUID().uuidString + ".caf")
-        let file = try AVAudioFile(forWriting: url, settings: format.settings)
-        self.file = file
-        self.url = url
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
-            try? file.write(from: buffer)
-            guard let data = buffer.floatChannelData?[0] else { return }
-            let count = Int(buffer.frameLength)
-            guard count > 0 else { return }
-            var sum: Float = 0
-            for i in 0..<count { sum += data[i] * data[i] }
-            let rms = (sum / Float(count)).squareRoot()
-            let decibel = 20 * log10(max(rms, 0.000_01))
-            let level = max(0, min(1, (decibel + 50) / 45))
-            DispatchQueue.main.async { self?.onLevel?(level) }
+        // What the listening wants: 16,000 Hz, one channel, 16-bit. The recorder converts from whatever the microphone gives.
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 16_000.0,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+        ]
+        let recorder = try AVAudioRecorder(url: url, settings: settings)
+        recorder.isMeteringEnabled = true
+        guard recorder.prepareToRecord(), recorder.record() else {
+            Recorder.remove(url)
+            throw RecordError.noMicrophone
         }
-        engine.prepare()
-        try engine.start()
+        self.recorder = recorder
+        let meter = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            guard let self, let recorder = self.recorder else { return }
+            recorder.updateMeters()
+            let decibel = recorder.averagePower(forChannel: 0)   // -160 (silence) … 0 (full)
+            self.onLevel?(max(0, min(1, (decibel + 50) / 45)))
+        }
+        RunLoop.main.add(meter, forMode: .common)
+        self.meter = meter
     }
 
     /// Stops and hands over the sound file (nil if nothing was recorded).
     func stop() -> URL? {
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        file = nil
+        meter?.invalidate()
+        meter = nil
+        guard let recorder else { return nil }
+        recorder.stop()
+        self.recorder = nil
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         #endif
-        defer { url = nil }
-        return url
+        return recorder.url
     }
 
     static func remove(_ url: URL?) {

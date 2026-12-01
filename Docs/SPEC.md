@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.1.1 — specification
+# AMS Dictation Companion 0.1.2 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -86,7 +86,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - Mixing languages inside one sentence.
 
 ## How 0.1 is made (technical notes)
-- **Listening:** Apple's Speech framework on the device. English (`en-GB`) and German (`de-DE`) use `SpeechTranscriber`; Swedish (`sv-SE`) is only known to `DictationTranscriber`, so Swedish uses that one (checked on a Mac with macOS 26.6 on 30 November 2026). The voice is recorded into a short sound file in the temporary folder, read by `SpeechAnalyzer(inputAudioFile:)`, and removed right after. Each language needs Apple's language pack once (`AssetInventory`); Settings and the Dictate page show "Get language pack" when one is missing.
+- **Listening:** Apple's Speech framework on the device. English (`en-GB`) and German (`de-DE`) use `SpeechTranscriber`; Swedish (`sv-SE`) is only known to `DictationTranscriber`, so Swedish uses that one (checked on a Mac with macOS 26.6 on 30 November 2026). The voice is recorded with `AVAudioRecorder` (16,000 Hz, one channel, 16-bit) into a short sound file in the temporary folder, with the sound level read from its meter 20 times a second (before 0.1.2: `AVAudioEngine` with a tap); the file is read by `SpeechAnalyzer(inputAudioFile:)`, and removed right after. Each language needs Apple's language pack once (`AssetInventory`); Settings and the Dictate page show "Get language pack" when one is missing.
 - **Automatic language:** the same sound is heard once per ready language, at the same time. Each listener reports how sure it was (the average word confidence). Measured: about 0.9 for the right language, under 0.5 for a wrong one. `LanguagePick.pick` keeps the surest one (a little weight for how well the text reads as its language, a small head start for the language used last). If the best is under 0.6 sure, nothing is written and the app says "I could not make that out".
 - **Tidying:** first by rule (`Rules.tidy`: scratch that, filler sounds per language, My words, new line / new paragraph, spaces and capitals). Then, for every style but As spoken, Apple's on-device writing help (`FoundationModels`, `LanguageModelSession`) rewrites the text; it is woken up when the listening starts and gets 5 seconds. Its answer is used only if `Styles.accepts` passes: about the same length, at least 70–80 % of its longer words come from the original, at least 50–60 % of the original's longer words are still there, no "Sure / Here is / Subject:" opening, a question stays a question. Otherwise the rule-tidied text is used. Short phrases are put in last, so they are never rewritten.
 - **Mac hold key:** a listen-only keyboard watch (`CGEvent.tapCreate`, needs Input Monitoring). It never changes what is typed. The microphone goes on 0.18 seconds after the key goes down, so a tap or a shortcut with that key never switches it on. A press under 0.3 seconds is a tap; a second tap within 0.4 seconds locks on (`KeyGesture`).
@@ -106,3 +106,8 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - The notice also says "First device with this app? Then there is nothing to wait for." A device that holds nothing yet still never decides by itself that there is no file; it waits for the file or for the button, which protects texts from another device.
 - Language packs: `Dictation.checkLanguages()` calls `fetch` once per start for every language whose state is `needsDownload` (English, Svenska, Deutsch, one after the other); the page shows "Fetching…" meanwhile. The "Get it" / "Get language pack" buttons stay as a second way.
 - Launch word `-notice:looking|waiting|damaged` shows the notice for pictures.
+
+## 0.1.2 (1 December 2026)
+- Crash with a Bluetooth headset as the microphone (for example AirPods): the log said "Failed to create tap due to format mismatch" (input hardware 1 channel 24,000 Hz, tap format 48,000 Hz). `installTap` raises an Objective-C exception, which Swift cannot catch; it left the main thread's task state broken, and the app then crashed in SwiftUI's next layout pass.
+- Fix: `Recorder` now uses `AVAudioRecorder` (16,000 Hz, one channel, 16-bit), which takes any microphone; the microphone can be switched between dictations.
+- Rule: never use an `AVAudioEngine` input tap in this app.

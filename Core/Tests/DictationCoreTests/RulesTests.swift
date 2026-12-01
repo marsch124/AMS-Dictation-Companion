@@ -161,6 +161,19 @@ final class RulesTests: XCTestCase {
         ]
         XCTAssertEqual(LanguagePick.pick(swedish)?.language, .sv)
         XCTAssertEqual(LanguagePick.pick(swedish.reversed())?.language, .sv, "the order does not matter")
+        // The German listener also understands English and is nearly as sure (0.90): then how the text reads decides.
+        let englishHeardThreeWays = [
+            LanguagePick.Candidate(language: .de, text: "Please send me the report before the meeting on Friday, new line, I would like to reade it over the weekend.", confidence: 0.90),
+            LanguagePick.Candidate(language: .en, text: "Please send me the report before the meeting on Friday. New line. I would like to read it over the weekend.", confidence: 0.91),
+            LanguagePick.Candidate(language: .sv, text: "Prisen me rekord before the meeting on Friday Newline, I would like to read The Weeknd", confidence: 0.42),
+        ]
+        XCTAssertEqual(LanguagePick.pick(englishHeardThreeWays, last: .de)?.language, .en)
+        let germanHeardThreeWays = [
+            LanguagePick.Candidate(language: .en, text: "Ich müchter den bericht bes dieenstag vorligen und dan nachmet dem gansen tiem bisprechen, Hastu am nachmetacht zeit.", confidence: 0.49),
+            LanguagePick.Candidate(language: .sv, text: "Tack farlig undan dem", confidence: 0.10),
+            LanguagePick.Candidate(language: .de, text: "Ich möchte den Bericht bis Dienstag vorlegen und danach mit dem ganzen Team besprechen. Hast du am Nachmittag Zeit?", confidence: 0.99),
+        ]
+        XCTAssertEqual(LanguagePick.pick(germanHeardThreeWays, last: .en)?.language, .de)
     }
 
     func testAutomaticLanguageWritesNothingWhenNobodyIsSure() {
