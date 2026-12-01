@@ -318,12 +318,13 @@ final class PillWindow {
             return p
         }()
         panel.ignoresMouseEvents = !takesClicks
-        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height, alignment: .bottomLeading))
-        // 0.4.5, his ask: bottom LEFT of the screen the mouse is on (it sat in the middle, over text fields), no margin.
+        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height, alignment: .bottom))
+        // 0.4.5 put it bottom LEFT (it sat in the middle, over text fields); 0.4.6, his "move it back half ways":
+        // its middle now sits a quarter of the screen in from the left.
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrame(NSRect(x: area.minX + 4, y: area.minY + 4, width: size.width, height: size.height), display: true)
+            panel.setFrame(NSRect(x: area.minX + area.width / 4 - size.width / 2, y: area.minY + 4, width: size.width, height: size.height), display: true)
         }
         // How solid the pill is (Settings › Pill: see-through); 1 = solid.
         panel.alphaValue = PillLook.solidity

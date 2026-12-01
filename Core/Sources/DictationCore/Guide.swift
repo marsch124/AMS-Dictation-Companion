@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.5"
+    public static let appVersion = "0.4.6"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -48,7 +48,7 @@ public enum Guide {
             "One click on a language switches it.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
-            "While you speak, a small dark pill shows at the bottom left of the screen, out of the way of text fields.",
+            "While you speak, a small dark pill shows at the bottom of the screen, a quarter of the way in from the left, out of the way of text fields.",
             "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
             "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
@@ -169,6 +169,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.6", date: "1 December 2026", items: [
+            "Mac, your ask: the pill moved halfway back. Before (0.4.5): in the bottom-left corner, over the sidebar. Now: its middle sits a quarter of the screen in from the left, still at the bottom.",
+            "Nothing else changes.",
+        ]),
         Release(version: "0.4.5", date: "1 December 2026", items: [
             "Mac, your asks for the pill: it now sits at the bottom LEFT of the screen. Before: in the middle, often over the text field you were writing in.",
             "The pill is slimmer: almost no space inside it (height 26 instead of 36 points, edges 8 instead of 16).",

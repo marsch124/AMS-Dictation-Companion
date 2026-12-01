@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4.5 — specification
+# AMS Dictation Companion 0.4.6 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -281,3 +281,7 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 ## 0.4.5 (1 December 2026)
 - His asks: "the pill is centred and in the way of the text field": the pill panel (460×60) is placed at the bottom-left of the visible area of the screen with the mouse (x +4, y +4), its content aligned bottom-leading. "Delete all padding": capsule height 26 pt (was 36), horizontal padding 8 (was 16), spacing 6 (was 10); pill buttons padding 8×2 (was 10×4). "Nothing bold": every text and symbol in the pill uses the regular weight; lock is `lock` (was `lock.fill`). "Waves coloured, much lighter": `LevelBars` = 5 capsules 1.5 pt wide (was 3), max 16 pt high (was 22), 2 pt apart, colours blue, purple, pink, orange, yellow at 0.9.
 - "Slightly see-through, maybe a slider": Settings › Dictating › Pill see-through, 0…70 % in 5 % steps, default 15 % (`PillLook`, UserDefaults `pillSeeThrough`); applied as the panel's alphaValue = 1 − see-through.
+
+## 0.4.6 (1 December 2026)
+- His "move it back half ways" (photo: the pill sat over the sidebar in the corner): pill panel's middle at visibleFrame.minX + width/4 (between the 0.4.5 corner and the old middle), y +4; content centred in the panel.
+- His same photo showed three texts run together ("…nowOkay, I'm trying…"): his store holds three separate dictations at 17:27:13, :23 and :42 — not a typing fault. Texts typed one after the other get no space between them (the app cannot read what is before the cursor).

@@ -45,7 +45,7 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("settings.pillSeeThrough")
                     Text("\(Int((pillSeeThrough * 100).rounded())) %").monospacedDigit().frame(width: 44, alignment: .trailing)
                 }
-                Text("The pill shows at the bottom left of your screen while you speak. 0 % is solid.")
+                Text("The pill shows at the bottom of your screen, left of the middle, while you speak. 0 % is solid.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Start when the Mac starts", isOn: Binding(get: { mac.startsAtLogin }, set: { mac.setStartsAtLogin($0) }))
                     .accessibilityIdentifier("settings.login")

@@ -65,7 +65,7 @@ struct DictateScreen: View {
                 .id(mac.permissionsChecked)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("While it listens, this pill shows at the bottom left of your screen:")
+                Text("While it listens, this pill shows at the bottom of your screen, left of the middle:")
                     .font(.footnote).foregroundStyle(.secondary)
                 PillView(state: demoState, level: 0.7, locked: Launch.pillDemo == "locked",
                          language: dictation.language.short, style: Style.polite.name)
