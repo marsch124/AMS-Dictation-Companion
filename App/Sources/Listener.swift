@@ -14,8 +14,13 @@ struct Heard: Sendable, Equatable {
     var confidence: Double
 }
 
-/// Apple's own listening, on the device. English and German use the newer listener (SpeechTranscriber);
-/// Swedish is only known to the dictation listener (DictationTranscriber), so Swedish uses that one.
+/// Apple's own listening, on the device. Since 0.2 all three languages use Apple's dictation listener
+/// (DictationTranscriber), because it is the one that learns My words: handed over as hints, they come out
+/// spelled right (measured 1 Dec 2026 on the owner's Mac: "Brixtorp" and "Annika Quellmar" right in English and
+/// Swedish with the hints, wrong without; the newer SpeechTranscriber ignores them). It is also surer in the right
+/// language (0.93–0.98) and less sure in a wrong one (at most 0.48), which helps "Automatic".
+/// English and German fall back to the newer listener while the dictation pack for that language is not on the
+/// device yet; the app fetches it by itself.
 /// The sound is read from a short file that the recorder wrote and removes again right after.
 enum Listener {
 
@@ -32,18 +37,47 @@ enum Listener {
 
     private enum Kind { case speech(SpeechTranscriber), dictation(DictationTranscriber) }
 
-    /// The right listener for a language, set to a locale the device really has.
+    private static func dictation(_ locale: Locale) -> DictationTranscriber {
+        DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [.punctuation], reportingOptions: [],
+                             attributeOptions: [.transcriptionConfidence])
+    }
+
+    private static func speech(_ locale: Locale) -> SpeechTranscriber {
+        SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.transcriptionConfidence])
+    }
+
+    /// The right listener for a language, set to a locale the device really has: the dictation listener when its
+    /// pack is on the device (or for Swedish, which only it knows), else the newer listener when that one is ready.
     private static func kind(for language: Language) async -> Kind? {
         let wanted = Locale(identifier: language.localeID)
+        let dictationLocale = await DictationTranscriber.supportedLocale(equivalentTo: wanted)
+        if let dictationLocale {
+            let module = dictation(dictationLocale)
+            if language == .sv { return .dictation(module) }
+            if await AssetInventory.status(forModules: [module]) == .installed { return .dictation(module) }
+        }
         if language != .sv, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
-            return .speech(SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [],
-                                             attributeOptions: [.transcriptionConfidence]))
+            let module = speech(locale)
+            if dictationLocale == nil { return .speech(module) }
+            if await AssetInventory.status(forModules: [module]) == .installed { return .speech(module) }
         }
-        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
-            return .dictation(DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
-                                                   reportingOptions: [], attributeOptions: [.transcriptionConfidence]))
-        }
-        return nil
+        return dictationLocale.map { .dictation(dictation($0)) }
+    }
+
+    /// Does this language listen with the dictation listener, the one that learns My words?
+    static func learnsWords(_ language: Language) async -> Bool {
+        if case .dictation = await kind(for: language) { return true }
+        return false
+    }
+
+    /// The dictation pack for a language that still listens with the newer listener (English, German), so that
+    /// it learns My words too. Nothing happens when it is there already or the device cannot have it.
+    static func installDictationPack(_ language: Language) async {
+        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: Locale(identifier: language.localeID)) else { return }
+        let module = dictation(locale)
+        guard (await AssetInventory.status(forModules: [module])) == .supported,
+              let request = try? await AssetInventory.assetInstallationRequest(supporting: [module]) else { return }
+        try? await request.downloadAndInstall()
     }
 
     private static func module(_ kind: Kind) -> any SpeechModule {
@@ -83,7 +117,8 @@ enum Listener {
         (try? AVAudioFile(forReading: url)).map(seconds(of:)) ?? 0
     }
 
-    /// Listens to the sound file in one language. `words` are "My words", handed over as a hint.
+    /// Listens to the sound file in one language. `words` are "My words", handed over as hints (the dictation
+    /// listener uses them; the newer listener, used only until the dictation pack is there, does not).
     static func hear(file url: URL, language: Language, words: [String] = []) async throws -> Heard {
         guard let kind = await kind(for: language) else { throw ListenError.notOnThisDevice(language) }
         let file = try AVAudioFile(forReading: url)

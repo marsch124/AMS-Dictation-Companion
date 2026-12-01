@@ -445,7 +445,10 @@ final class MacController: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Task { @MainActor in AppModel.shared.mac.start() }
+        Task { @MainActor in
+            AppModel.shared.mac.start()
+            AppModel.shared.whisper.start()   // loads Whisper when it is switched on (0.2)
+        }
     }
 }
 #endif

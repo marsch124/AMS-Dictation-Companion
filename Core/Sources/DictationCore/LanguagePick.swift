@@ -21,6 +21,12 @@ public enum LanguagePick {
     /// are at most 0.49 sure, and plain hiss was once heard as "you" with 0.63 — so 0.7, not 0.6 (0.1.3).
     public static let leastSure = 0.7
 
+    /// 0.2: a clear winner may be a little less sure. Measured 1 Dec 2026: a Swedish sentence with two unusual
+    /// names was heard right but only 0.67 sure, while the wrong languages were at most 0.48. Hiss heard as "you"
+    /// (0.63, one word) must still be refused, so this needs three words or more and a lead of 0.2 over the next.
+    public static let sureWithLead = 0.6
+    public static let lead = 0.2
+
     /// How sure Apple's language recogniser is that `text` is written in `language` (0…1).
     public static func fit(_ text: String, language: Language) -> Double {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -53,7 +59,11 @@ public enum LanguagePick {
             // Equal scores: a steady order, so the same sound always gives the same answer.
             return sa != sb ? sa < sb : a.language.rawValue > b.language.rawValue
         }
-        guard let best, best.confidence >= leastSure else { return nil }
+        guard let best else { return nil }
+        if best.confidence >= leastSure { return best }
+        let next = spoken.filter { $0.language != best.language }.map(\.confidence).max() ?? 0
+        let words = best.text.split(whereSeparator: { $0.isWhitespace }).count
+        guard best.confidence >= sureWithLead, words >= 3, best.confidence - next >= lead else { return nil }
         return best
     }
 }

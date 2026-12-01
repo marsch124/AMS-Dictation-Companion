@@ -8,11 +8,13 @@ struct SettingsScreen: View {
     @EnvironmentObject private var store: Store
     #if os(macOS)
     @EnvironmentObject private var mac: MacController
+    @EnvironmentObject private var whisper: Whisper
     #endif
 
     private let colour = Part.dictate.colour
 
     var body: some View {
+        ScrollViewReader { scroller in
         Form {
             Section("Dictating") {
                 Picker("Language", selection: $dictation.language) {
@@ -65,6 +67,13 @@ struct SettingsScreen: View {
                     }
                 }
                 HStack {
+                    Text("My words")
+                    Spacer(minLength: 4)
+                    Text(wordsNote).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                }
+                .accessibilityIdentifier("settings.words")
+                .id("words")
+                HStack {
                     Text("Tidying with Apple's writing help")
                     Spacer(minLength: 4)
                     if Tidier.isAvailable || Launch.sample {
@@ -78,6 +87,15 @@ struct SettingsScreen: View {
             }
 
             #if os(macOS)
+            Section("Whisper (Mac)") {
+                Toggle("Use Whisper", isOn: Binding(get: { whisper.isOn }, set: { whisper.setOn($0) }))
+                    .accessibilityIdentifier("settings.whisper")
+                    .id("whisper")
+                whisperStatus
+                Text("Whisper is a stronger listener, for accents and Swedish mixed with English. If it is not ready or too slow, Apple's listening takes over. Only the model is fetched from the internet, once; what you say never leaves the Mac.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
             Section("What the Mac must allow") {
                 ForEach(Permission.allCases) { permission in
                     HStack(spacing: 8) {
@@ -109,7 +127,7 @@ struct SettingsScreen: View {
                     Text(store.usesICloud ? "In iCloud, on all your devices" : "On this device only (iCloud is off)")
                         .foregroundStyle(.secondary)
                 }
-                Text("Texts stay for \(Keep.days) days. Your voice is never kept and nothing is sent to the internet.")
+                Text("Texts stay for \(Keep.days) days. Your voice is never kept, and your voice and texts are never sent to the internet.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
@@ -126,6 +144,13 @@ struct SettingsScreen: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            // `-section:whisper` opens Settings at that section (pictures).
+            if let section = Launch.value("section") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { scroller.scrollTo(section, anchor: .top) }
+            }
+        }
+        }
         .navigationTitle(Part.settings.title)
         .navigationDestination(for: String.self) { page in
             if page == "news" { WhatsNewView().navigationTitle("What's new") } else { HowItWorksView().navigationTitle("How it works") }
@@ -141,7 +166,60 @@ struct SettingsScreen: View {
         .accessibilityIdentifier("settingsScreen")
     }
 
+    /// The "My words" row: how many words the listening knows, and which language cannot learn them yet.
+    private var wordsNote: String {
+        let count = store.library.liveWords.count
+        guard count > 0 else { return "No words yet" }
+        let learned = "Learned (\(count) word\(count == 1 ? "" : "s"))"
+        let waiting = Language.allCases.filter { dictation.readiness[$0] == .ready && dictation.learnsWords[$0] == false }
+        guard !waiting.isEmpty else { return learned }
+        return learned + " — " + waiting.map(\.name).joined(separator: ", ") + " after its update"
+    }
+
     #if os(macOS)
+    /// The line under "Use Whisper": where the model is and what can be done.
+    @ViewBuilder private var whisperStatus: some View {
+        HStack(spacing: 8) {
+            switch whisper.state {
+            case .notDownloaded:
+                Text("Not on this Mac — \(WhisperEngine.downloadSize), fetched once when you turn it on")
+                    .foregroundStyle(.secondary)
+            case .downloading(let fraction):
+                ProgressView(value: fraction).frame(maxWidth: 160)
+                Text("Downloading… \(Int(fraction * 100)) %").monospacedDigit().foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button("Cancel") { whisper.cancel() }
+                    .buttonStyle(SideButtonStyle(colour: Part.settings.colour))
+                    .accessibilityIdentifier("settings.whisper.cancel")
+            case .downloaded:
+                Text("On this Mac, switched off").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                removeWhisper
+            case .preparing:
+                ProgressView().controlSize(.small)
+                Text("Preparing… the first time this takes about 10 minutes").foregroundStyle(.secondary)
+            case .ready:
+                Label("Ready", systemImage: "checkmark").foregroundStyle(.green).labelStyle(.titleAndIcon)
+                Spacer(minLength: 4)
+                removeWhisper
+            case .failed(let why):
+                Circle().fill(.orange).frame(width: 8, height: 8).accessibilityLabel("Missing")
+                Text(why).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button("Try again") { whisper.start() }
+                    .buttonStyle(SideButtonStyle(colour: Part.settings.colour))
+                    .accessibilityIdentifier("settings.whisper.retry")
+            }
+        }
+        .accessibilityIdentifier("settings.whisper.status")
+    }
+
+    private var removeWhisper: some View {
+        Button("Remove Whisper") { whisper.remove() }
+            .buttonStyle(SideButtonStyle(colour: Part.settings.colour))
+            .accessibilityIdentifier("settings.whisper.remove")
+    }
+
     @AppStorage("microphone") private var microphone = MicChoice.builtIn.rawValue
 
     /// Which microphone is really used, and why the Mac's own one is the default.

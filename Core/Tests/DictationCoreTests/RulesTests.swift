@@ -191,6 +191,27 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(LanguagePick.pick([german[0]])?.language, .en)
     }
 
+    /// 0.2, measured 1 Dec 2026 with My words "Brixtorp" and "Annika Quellmar" as hints: Swedish was heard right,
+    /// but only 0.67 sure. A clear lead over the other languages is enough then; one word is not.
+    func testAClearWinnerMayBeALittleLessSure() {
+        let swedish = [
+            LanguagePick.Candidate(language: .en, text: "Click Brixtorp of Chantilla", confidence: 0.14),
+            LanguagePick.Candidate(language: .sv, text: "Skicka Brixtorp rapporten till Annika Quellmar före fredag", confidence: 0.67),
+            LanguagePick.Candidate(language: .de, text: "Schicke Brixtorp Rapport an Annika", confidence: 0.40),
+        ]
+        XCTAssertEqual(LanguagePick.pick(swedish)?.language, .sv)
+        let close = [
+            LanguagePick.Candidate(language: .sv, text: "Skicka rapporten till henne", confidence: 0.67),
+            LanguagePick.Candidate(language: .en, text: "Click the report to Henry", confidence: 0.55),
+        ]
+        XCTAssertNil(LanguagePick.pick(close), "no clear lead")
+        let oneWord = [
+            LanguagePick.Candidate(language: .en, text: "you", confidence: 0.65),
+            LanguagePick.Candidate(language: .sv, text: "", confidence: 0),
+        ]
+        XCTAssertNil(LanguagePick.pick(oneWord), "one word is not enough")
+    }
+
     func testNoiseAloneWritesNothing() {
         // Measured with 2.4 seconds of hiss: two listeners heard nothing, one heard "you", 0.63 sure.
         let hiss = [

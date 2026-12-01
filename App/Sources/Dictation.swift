@@ -7,174 +7,6 @@ import CoreAudio
 import FoundationModels
 import DictationCore
 
-/// Which microphone the Mac listens with.
-enum MicChoice: String, CaseIterable, Identifiable {
-    /// The Mac's own microphone: starts at once.
-    case builtIn
-    /// Whatever the Mac's Sound settings use (for example AirPods, which need about 3 seconds to switch on).
-    case system
-    var id: String { rawValue }
-    var name: String {
-        switch self {
-        case .builtIn: return "The Mac's own microphone"
-        case .system: return "As in the Mac's Sound settings"
-        }
-    }
-    static var current: MicChoice {
-        UserDefaults.standard.string(forKey: "microphone").flatMap(MicChoice.init(rawValue:)) ?? .builtIn
-    }
-}
-
-/// Records the voice into a short sound file and tells how loud it is. The file is removed as soon as it is text.
-///
-/// Mac: AVCaptureSession with a chosen microphone, written by AVCaptureAudioFileOutput (0.1.5). The Mac's own
-/// microphone is the default, because a Bluetooth headset first switches into its call mode (measured on his Mac:
-/// about 3.4 seconds), and the first words were lost. iPhone and iPad: AVAudioRecorder.
-/// 🚨 Never an AVAudioEngine input tap: with a 24 kHz headset it raised an exception Swift cannot catch (0.1.1 crash).
-final class Recorder: NSObject {
-    /// Called on the main thread with 0…1.
-    var onLevel: ((Float) -> Void)?
-    /// The loudest moment of the last recording, in decibels (-160 = nothing at all).
-    private(set) var peak: Float = -160
-    /// A recording that never got louder than this had no sound: the microphone is muted or not working.
-    static let silentBelow: Float = -70
-
-    private var meter: Timer?
-    private var url: URL?
-
-    enum RecordError: LocalizedError {
-        case noMicrophone
-        var errorDescription: String? { "No microphone was found." }
-    }
-
-    /// What the listening wants: 16,000 Hz, one channel, 16-bit. The recorder converts from whatever the microphone gives.
-    private static let settings: [String: Any] = [
-        AVFormatIDKey: kAudioFormatLinearPCM,
-        AVSampleRateKey: 16_000.0,
-        AVNumberOfChannelsKey: 1,
-        AVLinearPCMBitDepthKey: 16,
-        AVLinearPCMIsFloatKey: false,
-        AVLinearPCMIsBigEndianKey: false,
-        AVLinearPCMIsNonInterleaved: false,
-    ]
-
-    #if os(macOS)
-    private var session: AVCaptureSession?
-    private var output: AVCaptureAudioFileOutput?
-    private var finished: CheckedContinuation<Void, Never>?
-    private let lock = NSLock()
-
-    /// The microphone for this choice; the Mac's own one when it cannot be found.
-    static func device(for choice: MicChoice = .current) -> AVCaptureDevice? {
-        let builtIn = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified)
-            .devices.first { $0.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBuiltIn) }
-        switch choice {
-        case .builtIn: return builtIn ?? AVCaptureDevice.default(for: .audio)
-        case .system: return AVCaptureDevice.default(for: .audio) ?? builtIn
-        }
-    }
-    #else
-    private var recorder: AVAudioRecorder?
-    #endif
-
-    private static func newURL() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("dictation-" + UUID().uuidString + ".caf")
-    }
-
-    /// Call on the main thread.
-    func start() throws {
-        peak = -160
-        let url = Recorder.newURL()
-        #if os(macOS)
-        guard let device = Recorder.device() else { throw RecordError.noMicrophone }
-        let session = AVCaptureSession()
-        let input = try AVCaptureDeviceInput(device: device)
-        let output = AVCaptureAudioFileOutput()
-        output.audioSettings = Recorder.settings
-        guard session.canAddInput(input), session.canAddOutput(output) else { throw RecordError.noMicrophone }
-        session.addInput(input)
-        session.addOutput(output)
-        session.startRunning()
-        output.startRecording(to: url, outputFileType: .caf, recordingDelegate: self)
-        self.session = session
-        self.output = output
-        #else
-        let audio = AVAudioSession.sharedInstance()
-        try audio.setCategory(.record, mode: .default)
-        try audio.setActive(true)
-        let recorder = try AVAudioRecorder(url: url, settings: Recorder.settings)
-        recorder.isMeteringEnabled = true
-        guard recorder.prepareToRecord(), recorder.record() else {
-            Recorder.remove(url)
-            throw RecordError.noMicrophone
-        }
-        self.recorder = recorder
-        #endif
-        self.url = url
-        let meter = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
-            guard let self, let decibel = self.currentLevel() else { return }   // -160 (nothing) … 0 (full)
-            self.peak = max(self.peak, decibel)
-            self.onLevel?(max(0, min(1, (decibel + 50) / 45)))
-        }
-        RunLoop.main.add(meter, forMode: .common)
-        self.meter = meter
-    }
-
-    private func currentLevel() -> Float? {
-        #if os(macOS)
-        return output?.connections.first?.audioChannels.first?.averagePowerLevel
-        #else
-        guard let recorder else { return nil }
-        recorder.updateMeters()
-        return recorder.averagePower(forChannel: 0)
-        #endif
-    }
-
-    /// Stops and hands over the finished sound file (nil if nothing was recorded). The file is complete when this returns.
-    func stop() async -> URL? {
-        meter?.invalidate()
-        meter = nil
-        let url = self.url
-        self.url = nil
-        #if os(macOS)
-        guard let output = self.output, let session = self.session else { return nil }
-        self.output = nil
-        self.session = nil
-        // The file is only complete once the output says so; reading it earlier gave an empty file (0.1.1).
-        let closed: Void? = await withTimeLimit(3) { [weak self] in
-            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                guard let self else { done.resume(); return }
-                self.lock.lock(); self.finished = done; self.lock.unlock()
-                output.stopRecording()
-            }
-            return ()
-        }
-        if closed == nil { lock.lock(); let waiting = finished; finished = nil; lock.unlock(); waiting?.resume() }
-        session.stopRunning()
-        #else
-        guard let recorder else { return nil }
-        recorder.stop()
-        self.recorder = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        #endif
-        return url
-    }
-
-    static func remove(_ url: URL?) {
-        if let url { try? FileManager.default.removeItem(at: url) }
-    }
-}
-
-#if os(macOS)
-extension Recorder: AVCaptureFileOutputRecordingDelegate {
-    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL,
-                    from connections: [AVCaptureConnection], error: Error?) {
-        lock.lock(); let waiting = finished; finished = nil; lock.unlock()
-        waiting?.resume()
-    }
-}
-#endif
-
 /// Apple's on-device writing help (Apple Intelligence). Used for tidying beyond the rules; never required.
 enum Tidier {
     static var isAvailable: Bool {
@@ -231,6 +63,12 @@ final class Dictation: ObservableObject {
     @Published var latest: TextEntry?
     /// Per language: can the device listen in it right now?
     @Published private(set) var readiness: [Language: Listener.Readiness] = [:]
+    /// Per language: does it listen with the listener that learns My words (0.2)?
+    @Published private(set) var learnsWords: [Language: Bool] = [:]
+    #if os(macOS)
+    /// Whisper, the optional stronger listener on the Mac (0.2).
+    let whisper: Whisper
+    #endif
 
     let store: Store
     private let recorder = Recorder()
@@ -240,9 +78,26 @@ final class Dictation: ObservableObject {
         set { UserDefaults.standard.set(newValue?.rawValue, forKey: "lastLanguage") }
     }
 
+    #if os(macOS)
+    init(store: Store, whisper: Whisper) {
+        self.store = store
+        self.whisper = whisper
+        language = Dictation.savedLanguage
+        setUp()
+    }
+    #else
     init(store: Store) {
         self.store = store
-        language = UserDefaults.standard.string(forKey: "language").flatMap(LanguageChoice.init(rawValue:)) ?? .auto
+        language = Dictation.savedLanguage
+        setUp()
+    }
+    #endif
+
+    private static var savedLanguage: LanguageChoice {
+        UserDefaults.standard.string(forKey: "language").flatMap(LanguageChoice.init(rawValue:)) ?? .auto
+    }
+
+    private func setUp() {
         recorder.onLevel = { [weak self] level in
             guard let self, self.phase == .listening else { return }
             // Rise quickly, fall slowly: calmer bars.
@@ -256,9 +111,14 @@ final class Dictation: ObservableObject {
     // MARK: Languages on this device
 
     func checkLanguages() async {
-        guard !Launch.sample else { readiness = [.en: .ready, .sv: .ready, .de: .needsDownload]; return }
+        guard !Launch.sample else {
+            readiness = [.en: .ready, .sv: .ready, .de: .needsDownload]
+            learnsWords = [.en: true, .sv: true, .de: true]
+            return
+        }
         for language in Language.allCases where readiness[language] != .downloading {
             readiness[language] = await Listener.readiness(language)
+            learnsWords[language] = await Listener.learnsWords(language)
         }
         // Each app must ask Apple for its languages once, even when the Mac or iPhone already has them.
         // The app asks by itself at its first start, one language after the other; the button stays as a second way.
@@ -266,6 +126,13 @@ final class Dictation: ObservableObject {
         askedForPacks = true
         for language in Language.allCases where readiness[language] == .needsDownload {
             await fetch(language)
+        }
+        // 0.2: English and German move to the dictation listener, which learns My words. Its pack is fetched
+        // quietly; until it is there, the language keeps listening as before.
+        for language in Language.allCases where learnsWords[language] == false {
+            await Listener.installDictationPack(language)
+            learnsWords[language] = await Listener.learnsWords(language)
+            readiness[language] = await Listener.readiness(language)
         }
     }
 
@@ -275,6 +142,7 @@ final class Dictation: ObservableObject {
         readiness[language] = .downloading
         try? await Listener.install(language)
         readiness[language] = await Listener.readiness(language)
+        learnsWords[language] = await Listener.learnsWords(language)
     }
 
     // MARK: One dictation
@@ -342,25 +210,42 @@ final class Dictation: ObservableObject {
             return nil
         }
 
-        // 1. Listen: once per language that is asked for and ready, at the same time.
-        let ready = language.candidates.filter { readiness[$0] == .ready || readiness[$0] == nil }
         let words = store.library.liveWords
         let hints = words.map(\.text)
-        var heard: [Heard] = []
         let length = Listener.seconds(of: url)
         guard length >= Listener.shortest else { phase = .idle; return nil }
-        // Each listener gets 10 seconds plus the length of the recording; after that the app goes on without it.
-        let limit = 10 + length
-        await withTaskGroup(of: Heard?.self) { group in
-            for candidate in ready {
-                group.addTask {
-                    await withTimeLimit(limit) { try? await Listener.hear(file: url, language: candidate, words: hints) }
-                }
+
+        // 1a. Mac with Whisper on: Whisper listens first. Too slow, failed or nothing heard → Apple's listening.
+        var whispered: LanguagePick.Candidate?
+        #if os(macOS)
+        if whisper.isReady {
+            let engine = whisper.engine
+            let languages = language.candidates
+            if let heard = await withTimeLimit(Whisper.timeLimit(seconds: length), {
+                try? await engine.hear(file: url, languages: languages, words: hints)
+            }) {
+                whispered = LanguagePick.Candidate(language: heard.language, text: heard.text, confidence: heard.confidence)
             }
-            for await result in group { if let result { heard.append(result) } }
+        }
+        #endif
+
+        // 1b. Apple's listening: once per language that is asked for and ready, at the same time.
+        let ready = language.candidates.filter { readiness[$0] == .ready || readiness[$0] == nil }
+        var heard: [Heard] = []
+        if whispered == nil {
+            // Each listener gets 10 seconds plus the length of the recording; after that the app goes on without it.
+            let limit = 10 + length
+            await withTaskGroup(of: Heard?.self) { group in
+                for candidate in ready {
+                    group.addTask {
+                        await withTimeLimit(limit) { try? await Listener.hear(file: url, language: candidate, words: hints) }
+                    }
+                }
+                for await result in group { if let result { heard.append(result) } }
+            }
         }
         let candidates = heard.map { LanguagePick.Candidate(language: $0.language, text: $0.text, confidence: $0.confidence) }
-        guard let best = LanguagePick.pick(candidates, last: lastLanguage) else {
+        guard let best = whispered ?? LanguagePick.pick(candidates, last: lastLanguage) else {
             if ready.isEmpty {
                 phase = .failed("No language is ready on this device yet. See Settings.")
             } else if heard.contains(where: { !$0.text.isEmpty }) {

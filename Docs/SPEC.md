@@ -1,11 +1,12 @@
-# AMS Dictation Companion 0.1.5 — specification
+# AMS Dictation Companion 0.2 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
 ## 1. What it does
 - You speak; tidy text comes out.
 - Everything runs on the device: Apple's own listening and Apple's on-device writing help.
-- Nothing is sent to the internet. The voice recording is never kept.
+- Your voice and your texts are never sent to the internet. The voice recording is never kept.
+- The only download is the optional Whisper model on the Mac, once, if you turn it on (0.2).
 
 ## 2. Dictate on the Mac
 - Hold the hold key while you speak; let go and the text lands where the cursor is, in any app.
@@ -27,12 +28,15 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - A page "Dictate" in the app.
 - A big round microphone button: tap to start, tap to stop.
 - Then the text, with Copy and Share.
-- A keyboard for other apps comes in 0.2.
+- A keyboard for other apps comes later.
 
 ## 5. Languages
 - English, Svenska, Deutsch, or Automatic (listens in all three and keeps the one that fits).
 - One language per dictation.
 - Mixing languages inside one sentence is not promised.
+- All three languages listen with Apple's dictation listener (0.2), which is trained with My words.
+- On the Mac, with Whisper on and ready, Whisper listens instead (Automatic: Whisper picks among the three).
+- Menu bar (Mac): the menu lists Automatic, English, Svenska, Deutsch with a tick by the chosen one. Control in the pill and the Settings picker work too.
 
 ## 6. Styles
 - Tidied: your own words, no "um", commas and full stops.
@@ -46,6 +50,8 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 ## 7. My words
 - Names and special words it must spell right.
 - Each has optional "heard as" spellings that get replaced by the word.
+- The listening learns the words (Learn My words, 0.2): they are handed to Apple's dictation listener as hints with every dictation, and to Whisper as its prompt; "heard as" replacements still apply afterwards.
+- Footnote on the page: "The listening learns these words from your next dictation on."
 
 ## 8. Short phrases
 - Say a short name (for example "my address") and get the long text.
@@ -65,6 +71,8 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 
 ## 11. Settings
 - Hold key, language, start at login (Mac), permissions (Mac), How it works, What's new, version number.
+- Row "My words" in "Languages on this device": "Learned (N words)" or "No words yet"; while English or German still waits for its dictation pack, it adds "— Deutsch after its update".
+- Mac: section "Whisper (Mac)" with switch "Use Whisper"; states "Not on this Mac — about 1.6 GB, fetched once when you turn it on", "Downloading… 42 %" (Cancel), "Preparing… the first time this takes about 10 minutes", "Ready" (green tick, Remove Whisper), "On this Mac, switched off" (Remove Whisper), "Could not download" / "Could not start Whisper" (orange dot, Try again).
 - How it works has a part "Signs in this app".
 
 ## 12. Colours of the parts
@@ -79,10 +87,13 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Orange dot on a Settings permission row | Permission missing |
 | Green tick on a Settings permission row | Permission given |
 | Two letters EN, SV or DE on a text row | Its language |
+| No sound — is the microphone muted? | The recording was silent |
+| Green tick by Whisper (Settings) | Whisper is ready |
+| Tick by a language in the menu bar menu | The chosen language |
 
-## Not in 0.1
-- A keyboard for iPhone and iPad: 0.2.
-- An optional internet service: 0.3.
+## Not in 0.2
+- A keyboard for iPhone and iPad: later.
+- Whisper on iPhone and iPad.
 - Mixing languages inside one sentence.
 
 ## How 0.1 is made (technical notes)
@@ -128,3 +139,40 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - A recording with no sound at all shows "No sound — is the microphone muted?" (pill on the Mac, Dictate page). In a quiet room the loudest moment was -23 dB, so the silence limit `Recorder.silentBelow` is -70 dB of the loudest moment.
 - Tidied is instant: `Style.usesWritingHelp` is false for Tidied and As spoken, so only the rules run (0.002 s measured, about 1-2 s from letting go to the text). Writing help took 4.0-10.1 s. Short, Polite and Notes still use it. The Tidied line in the style list ends with "Instant."
 - A second key press while the text is being written can no longer finish the same recording twice.
+
+## 0.2 (1 December 2026)
+**Learn My words (all devices)**
+- All three languages now use `DictationTranscriber` (before: English and German used `SpeechTranscriber`, which ignores My words; Swedish already used `DictationTranscriber`). My words go in as `AnalysisContext.contextualStrings[.general]` with every dictation, so a new or changed word counts at once; nothing is built or stored.
+- Measured 1 Dec 2026 on the owner's Mac (macOS 26.6, M1 Max) with `say` files and invented names "Brixtorp", "Annika Quellmar": `DictationTranscriber` + hints wrote both names right in English and Swedish; without hints "Brito … Anika Wilma"; `SpeechTranscriber` with hints still "Brickstalk … Anika Quelma".
+- Tried and NOT used: a custom language model (`SFCustomLanguageModelData` with phrase counts, templates and X-SAMPA pronunciations, `SFSpeechLanguageModel.prepareCustomLanguageModel`, ~1.3 s to build) handed to `DictationTranscriber(contentHints: [.customizedLanguage(modelConfiguration:)])` changed nothing in the new `SpeechAnalyzer`; it only worked with the old `SFSpeechRecognizer`. The German model would not even build while the German dictation pack was missing.
+- English and German pick `DictationTranscriber` only when its pack is installed for the app (`AssetInventory.status == .installed`); otherwise they keep `SpeechTranscriber` (0.1 behaviour), and `Dictation.checkLanguages()` fetches the dictation pack quietly once per start (`Listener.installDictationPack`).
+- Confidence with hints, `DictationTranscriber`: right language 0.93–0.98 (one Swedish sentence with both odd names 0.67), wrong language at most 0.48. `SpeechTranscriber` German on an English sentence was 0.89 — the dictation listener separates the languages better.
+- `LanguagePick`: besides ≥ 0.7, a winner from 0.6 is taken when it has three words or more and leads the next language by 0.2 (`sureWithLead`, `lead`; test `testAClearWinnerMayBeALittleLessSure`). Hiss heard as "you" (one word, 0.63) is still refused.
+- "Heard as" replacement (`Rules.tidy`) still runs after listening.
+
+**Whisper on the Mac (optional)**
+- WhisperKit (argmax, MIT) as a Swift package; model `openai_whisper-large-v3-v20240930_turbo` (1,638 MB; WhisperKit's pick "on macOS for maximum speed and accuracy"), stored in the app's Application Support/Whisper; `ready.txt` there marks a model that was downloaded and loaded once (the tokenizer is fetched during that first load). Fetched once from Hugging Face (argmax's public Whisper models).
+- Settings section "Whisper (Mac)": switch "Use Whisper". First turn-on: "Downloading… 42 %" with Cancel; then "Preparing… the first time this takes about 10 minutes"; then "Ready" with a green tick. Failure: "Could not download" with "Try again". "Remove Whisper" deletes the model and turns it off.
+- When on and ready, every Mac dictation is heard by Whisper first. Automatic: `detectLanguage` gives the probability of every language; the best of English, Svenska, Deutsch is taken, then `transcribe` with that language fixed, temperature 0, no timestamps. My words are the prompt (`promptTokens`, the words joined by commas). Segments Whisper thinks hold no speech (`noSpeechProb` ≥ 0.6) are dropped; nothing left → Apple's listening.
+- Whisper's listening runs under `withTimeLimit(4 s + a third of the recording)`. If Whisper is not ready, fails or is too slow, Apple's listener is used, so the text still comes. iPhone and iPad never use Whisper.
+- Mac sandbox: the outgoing-network permission is added only for the model download. Voice and texts are never sent anywhere.
+
+**Language from the menu bar (Mac)**
+- The menu under the microphone mark lists Automatic, English, Svenska, Deutsch directly, with a tick by the chosen one (before: a sub-menu "Language").
+
+**Paper fixes**
+- §13 Signs now lists "No sound — is the microphone muted?" (owed from 0.1.5).
+- The keyboard line no longer promises 0.2; the iPhone/iPad keyboard comes later.
+
+**Measurements**
+Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with the app's own `WhisperEngine`, `Listener` and `Recorder` (copied unchanged into a test program):
+- Whisper download through `WhisperEngine.download`: 1,573 MB in about 7 minutes. First load (the Mac prepares the model for its neural chip): 526 s. Every later load: 2.3–2.5 s (5.7 s once while other builds ran).
+- Spoken files (`say -v Daniel|Alva|Anna`, 16 kHz, 9 sentences, 3 per language, with the invented names): Whisper wrote all 9 exactly right, names included, right language on Automatic every time; 0.94–1.14 s each (Automatic 0.96–1.09 s, after the fix below).
+- Bug found and fixed before shipping: WhisperKit's `detectLanguage` reports only the language it picked, so "best of three" read the other two as 0 and wrote the wrong language label (text was still right). Now Automatic lets Whisper find the language in the same pass (`detectLanguage: true`, `language: nil`) and maps a pick outside the three (Norwegian, Danish → Swedish; Dutch → German); one pass instead of two, 0.5 s faster.
+- Real microphone: sentences played on the Mac speakers (`say -a 79`), recorded by the app's `Recorder` with the Mac's own microphone (recordings 5.0–5.3 s, loudest −8 to −19 dB, each file removed right after):
+  - English: Apple 1.23 s "Please send the Brixtorp record to Annika Quellmar before Friday" (0.80); Whisper 1.03 s, exactly right.
+  - Swedish: Apple 0.41 sure → nothing written the first time, 0.62 "… Brixtorp transporten …" the second; Whisper 1.15 s, exactly right both times.
+  - German (Apple's German dictation pack could not be fetched from a test program): Whisper 1.00–1.07 s "Bitte schickt den Bericht an Annika Quellmar vor Freitag." (one letter off) three times.
+  - While other conversations were building apps (load average 38), Whisper took 2.7–3.0 s and once 5.7 s (past its limit → Apple's listening took over, as designed).
+  - Seen once and not again in 6 more recordings: a third recording straight after two others came out 0.01 s long (then nothing is written, as for any recording under 0.3 s).
+- NOT tried for real: the Whisper download and preparation inside the sandboxed TestFlight app (same code, own folder; the first preparation will take about 10 minutes there too), the switch and states on screen with a real model, the menu bar list (built with SwiftUI's inline picker), Apple's German dictation pack (fetched by the app itself).

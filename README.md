@@ -1,7 +1,9 @@
 # AMS Dictation Companion
 
 You speak; tidy text comes out. iPhone, iPad and Mac. Everything runs on the device with Apple's own listening
-and Apple's on-device writing help; nothing is sent to the internet and the voice recording is never kept.
+and Apple's on-device writing help; voice and texts are never sent to the internet and the voice recording is never kept.
+On the Mac, Whisper (argmax's WhisperKit, MIT) is an optional stronger listener; its model (about 1.6 GB) is the one
+thing ever downloaded, once, when it is switched on.
 
 ## Build
 - `xcodegen generate` makes `AMSDictationCompanion.xcodeproj` from `project.yml`.

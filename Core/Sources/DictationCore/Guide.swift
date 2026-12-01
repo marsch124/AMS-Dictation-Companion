@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.1.5"
+    public static let appVersion = "0.2"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -25,7 +25,8 @@ public enum Guide {
         Part(key: "what", title: "What it is", picture: "guide-phone-dictate", lines: [
             "You speak, and tidy text comes out.",
             "Everything happens on your device, with Apple's own listening and Apple's on-device writing help.",
-            "Nothing is sent to the internet.",
+            "Your voice and your texts are never sent to the internet.",
+            "The only download is the optional Whisper model on the Mac, fetched once.",
             "The voice recording is never kept.",
         ]),
         Part(key: "mac", title: "Dictate on the Mac", picture: "guide-mac-dictate", lines: [
@@ -35,6 +36,8 @@ public enum Guide {
             "Press Escape to cancel.",
             "It listens with the Mac's own microphone; in Settings › Microphone you can choose the one from the Mac's Sound settings instead.",
             "The app lives in the menu bar and has a window too.",
+            "The menu under the microphone mark lists Automatic, English, Svenska and Deutsch, with a tick by the chosen one.",
+            "One click on a language switches it.",
         ]),
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
             "While you speak, a small dark pill shows at the bottom of the screen.",
@@ -46,13 +49,15 @@ public enum Guide {
             "The page Dictate has a big round microphone button.",
             "Tap it to start and tap it again to stop.",
             "The text appears below, with Copy and Share.",
-            "A keyboard that works in other apps comes in 0.2.",
+            "A keyboard that works in other apps comes later.",
         ]),
         Part(key: "languages", title: "Languages", picture: "guide-settings", lines: [
             "You can speak English, Svenska or Deutsch.",
             "Automatic listens in all three and keeps the one that fits.",
             "One dictation has one language.",
             "Mixing languages inside one sentence is not promised.",
+            "On every device the listening learns your My words, in all three languages.",
+            "Settings › Languages on this device shows a row My words: Learned, or No words yet.",
             "The app fetches Apple's language packs by itself at its first start; this can take a few minutes.",
         ]),
         Part(key: "styles", title: "Styles", picture: "guide-mac-styles", lines: [
@@ -68,6 +73,19 @@ public enum Guide {
             "Each word can have \"heard as\" spellings that are replaced by it.",
             "A short phrase is a short name that gives you a long text.",
             "Say \"my address\" and your whole address is written.",
+            "A new or changed word counts from your next dictation on.",
+        ]),
+        Part(key: "whisper", title: "Whisper (Mac, optional)", picture: "guide-mac-whisper", lines: [
+            "Whisper is a stronger listener, better with accents and with Swedish and English mixed.",
+            "Turn on Use Whisper in Settings › Whisper (Mac).",
+            "The first time, the app downloads the Whisper model once, about 1.6 GB, with a progress bar and a Cancel button.",
+            "Then it says Preparing… the first time only, which takes about 10 minutes.",
+            "When it says Ready with a green tick, every dictation on the Mac is heard by Whisper.",
+            "With Automatic, Whisper itself picks among English, Svenska and Deutsch.",
+            "Your My words are handed to Whisper as a hint.",
+            "If Whisper is not ready, fails or is too slow, Apple's listener is used and the text still comes.",
+            "Remove Whisper frees the space and turns it off.",
+            "iPhone and iPad always use Apple's listener.",
         ]),
         Part(key: "commands", title: "Spoken commands", picture: nil, lines: [
             "Say \"new line\", \"new paragraph\" or \"scratch that\".",
@@ -95,9 +113,10 @@ public enum Guide {
         Sign(mark: "Red microphone in the menu bar", meaning: "The app is listening."),
         Sign(mark: "Pill with moving bars", meaning: "The app is listening."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
-        Sign(mark: "Orange dot on a Settings row", meaning: "A permission is missing."),
-        Sign(mark: "Green tick on a Settings row", meaning: "The permission is given."),
+        Sign(mark: "Orange dot on a Settings row", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
+        Sign(mark: "Tick by a language in the menu bar", meaning: "The language that is chosen now."),
         Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
     ]
 
@@ -112,6 +131,33 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.2", date: "1 December 2026", items: [
+            "New: Learn My words, on every device. Apple's listening now learns your My words list, in English, Svenska and Deutsch.",
+            "Tried on a Mac with two invented names: before, it wrote \"Brito\" and \"Anika Wilma\"; now it writes \"Brixtorp\" and \"Annika Quellmar\".",
+            "Before: English and German used a newer listener that ignored My words, and only Swedish used the dictation listener. Now: all three languages listen with Apple's dictation listener, so My words help everywhere.",
+            "English and German fetch Apple's dictation pack by themselves at the first start; until it is there, they listen as before.",
+            "A new or changed word counts from your next dictation on; nothing has to be rebuilt.",
+            "Automatic is a little less strict when one language is clearly ahead: a Swedish sentence with two unusual names was understood but refused before.",
+            "\"Heard as\" spellings still apply afterwards.",
+            "Settings › Languages on this device has a new row My words; it reads \"Learned (N words)\" or \"No words yet\", and names a language still waiting for its update.",
+            "The My words page has a new note: \"The listening learns these words from your next dictation on.\"",
+            "New on the Mac, optional: Whisper, a stronger listener, better with accents and with Swedish and English mixed.",
+            "Tried on a Mac: Whisper wrote every test sentence right in English, Svenska and Deutsch, names included, in about 1 second each; Apple's listening missed a Swedish sentence played through the speakers that Whisper got right.",
+            "It is free: Whisper runs on your Mac, with no account and no fees.",
+            "Settings has a new section Whisper (Mac) with a switch Use Whisper.",
+            "The first time you turn it on, the app downloads the Whisper model once, about 1.6 GB, with a progress bar (\"Downloading… 42 %\") and a Cancel button; then \"Preparing…\" the first time only, which takes about 10 minutes; then \"Ready\" with a green tick.",
+            "The button Remove Whisper frees the space and turns it off.",
+            "If the download fails, it says \"Could not download\" with a button Try again.",
+            "When Whisper is on, every dictation on the Mac is heard by Whisper; with Automatic, Whisper itself picks among English, Svenska and Deutsch.",
+            "Your My words are handed to Whisper as a hint.",
+            "If Whisper is not ready, fails or is slower than its time limit, Apple's listener is used instead, so the text still comes.",
+            "iPhone and iPad always use Apple's listener.",
+            "Privacy: the Whisper model is fetched once from the internet (Hugging Face, public Whisper models from argmax, MIT licence); what you say is never sent anywhere, and without Whisper nothing is downloaded.",
+            "New on the Mac: the menu under the microphone mark in the menu bar now lists Automatic, English, Svenska and Deutsch directly, with a tick by the chosen one. Before: a sub-menu Language. Now: one click.",
+            "The key Control in the pill and the picker in Settings still work.",
+            "Fixed: the guide's list of signs now has \"No sound — is the microphone muted?\" in the written specification too.",
+            "Fixed: the line about a keyboard for other apps no longer says it comes in 0.2; the iPhone and iPad keyboard comes later.",
+        ]),
         Release(version: "0.1.5", date: "1 December 2026", items: [
             "Mac: the app now listens with the Mac's own microphone. Before: it used the microphone from the Mac's Sound settings, such as your AirPods Max, which need about 3 seconds to switch on, so the first words were lost. Now: nothing is lost.",
             "New Settings row Microphone: \"The Mac's own microphone\" (the default) or \"As in the Mac's Sound settings\". A line under it says which microphone is in use now.",

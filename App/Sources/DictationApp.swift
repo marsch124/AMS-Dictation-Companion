@@ -11,13 +11,16 @@ final class AppModel {
     let router = Router()
     #if os(macOS)
     let mac: MacController
+    let whisper = Whisper()
     #endif
 
     private init() {
         store = Store(sample: Launch.sample)
-        dictation = Dictation(store: store)
         #if os(macOS)
+        dictation = Dictation(store: store, whisper: whisper)
         mac = MacController(dictation: dictation, store: store)
+        #else
+        dictation = Dictation(store: store)
         #endif
     }
 }
@@ -69,6 +72,7 @@ struct DictationApp: App {
             .environmentObject(model.router)
             #if os(macOS)
             .environmentObject(model.mac)
+            .environmentObject(model.whisper)
             #endif
             .preferredColorScheme(Launch.scheme)
             .task { await model.dictation.checkLanguages() }
@@ -101,9 +105,12 @@ struct MenuBarMenu: View {
     var body: some View {
         Text(dictation.isListening ? "Listening…" : "Ready — hold the key and speak")
         Divider()
+        // 0.2: the four languages straight in the menu, one click each; the tick shows the one in use.
         Picker("Language", selection: $dictation.language) {
             ForEach(LanguageChoice.allCases) { Text($0.name).tag($0) }
         }
+        .pickerStyle(.inline)
+        Divider()
         Button("Open AMS Dictation Companion") { show(.dictate) }
         Button("Texts") { show(.texts) }
         Divider()

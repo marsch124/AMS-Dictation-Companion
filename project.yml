@@ -14,11 +14,15 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     # The version lives here only; the Info.plist reads it from these two.
-    MARKETING_VERSION: "0.1.5"
+    MARKETING_VERSION: "0.2"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   DictationCore:
     path: Core
+  # Whisper on the Mac (0.2): argmax's WhisperKit, MIT. Mac only (platformFilters below).
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit
+    exactVersion: 1.1.1
 targets:
   AMSDictationCompanion:
     type: application
@@ -28,6 +32,9 @@ targets:
       - path: App/Resources
     dependencies:
       - package: DictationCore
+      - package: WhisperKit
+        product: WhisperKit
+        platformFilters: [macOS]
     entitlements:
       path: App/Config/App.entitlements
       properties:

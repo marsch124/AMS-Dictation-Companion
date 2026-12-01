@@ -37,6 +37,10 @@ struct WordsScreen: View {
                 }
             }
             .accessibilityIdentifier("wordsList")
+            Text("The listening learns these words from your next dictation on.")
+                .font(.footnote).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16).padding(.bottom, 6)
             .overlay {
                 if store.library.liveWords.isEmpty {
                     Text("No words yet. Add names and special words it must spell right.")

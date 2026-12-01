@@ -125,7 +125,7 @@ enum SeenApps {
 /// a bare word after a dashed one can reach a Mac app as a file to open, and then no window comes.
 enum Launch {
     static let args = ProcessInfo.processInfo.arguments
-    private static func value(_ name: String) -> String? {
+    static func value(_ name: String) -> String? {
         let prefix = "-" + name + ":"
         return args.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
     }
