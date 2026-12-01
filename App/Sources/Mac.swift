@@ -153,26 +153,34 @@ final class KeyTap {
 
 /// Puts the text where the cursor is: on the clipboard, then ⌘V, then the old clipboard comes back.
 enum Inserter {
-    /// True when the text was pasted; false when it is only on the clipboard (Accessibility not given).
+    /// 0.4.2: TYPES the text where the cursor is — the clipboard is never touched (before: clipboard + ⌘V, and
+    /// only plain text was put back, so a copied picture or file was lost). True when typed; false when typing is
+    /// not allowed (Accessibility) — then, and only then, the text goes on the clipboard so it is not lost.
     static func insert(_ text: String) -> Bool {
-        let board = NSPasteboard.general
-        let before = board.string(forType: .string)
-        board.clearContents()
-        board.setString(text, forType: .string)
-        guard CGPreflightPostEventAccess() else { return false }
+        guard CGPreflightPostEventAccess() else {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            return false
+        }
         let source = CGEventSource(stateID: .combinedSessionState)
-        let down = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: true)
-        let up = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: false)
-        down?.flags = .maskCommand
-        up?.flags = .maskCommand
-        down?.post(tap: .cgSessionEventTap)
-        up?.post(tap: .cgSessionEventTap)
-        // Give the other app a second to read the clipboard, then put back what was there before.
-        let count = board.changeCount
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            guard board.changeCount == count, let before else { return }
-            board.clearContents()
-            board.setString(before, forType: .string)
+        for step in TypingPlan.steps(for: text) {
+            switch step {
+            case .text(let piece):
+                let letters = Array(piece.utf16)
+                for down in [true, false] {
+                    let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
+                    event?.flags = []
+                    event?.keyboardSetUnicodeString(stringLength: letters.count, unicodeString: letters)
+                    event?.post(tap: .cgSessionEventTap)
+                }
+            case .newLine:
+                for down in [true, false] {
+                    let event = CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: down)
+                    event?.flags = .maskShift
+                    event?.post(tap: .cgSessionEventTap)
+                }
+            }
+            usleep(2_000)   // a breath between pieces, so slow apps keep the order
         }
         return true
     }
@@ -183,7 +191,7 @@ enum PillState: Equatable {
     case listening, working
     /// A short word after the work: "Copied — press ⌘V", or what went wrong.
     case note(String)
-    /// 0.3.2: the text is in ("Pasted" or "Copied — press ⌘V"), with a "Fix a word" button for a few seconds.
+    /// 0.3.2: the text is in ("Typed in" or "Copied — press ⌘V"), with a "Fix a word" button for a few seconds.
     case done(String)
     /// 0.3.2: macOS does not allow something yet; the button opens the right page of System Settings.
     case missing(Permission)
@@ -451,7 +459,7 @@ final class MacController: ObservableObject {
             let entry = await dictation.finish()
             if let entry {
                 // 0.3.2: the pill stays a few seconds with "Fix a word", so a wrong word is taught right away.
-                showFor(5, .done(Inserter.insert(entry.text) ? "Pasted" : "Copied — press ⌘V"))
+                showFor(5, .done(Inserter.insert(entry.text) ? "Typed in" : "Copied — press ⌘V"))
             } else if case .failed(let why) = dictation.phase {
                 note(why)
                 dictation.clearFailure()

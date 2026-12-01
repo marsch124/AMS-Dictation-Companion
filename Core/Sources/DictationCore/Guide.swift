@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.1"
+    public static let appVersion = "0.4.2"
     public static let date = "1 December 2026"
 
     // MARK: - How it works
@@ -48,8 +48,9 @@ public enum Guide {
             "While you speak, a small dark pill shows at the bottom of the screen.",
             "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
-            "If the app may not insert text, the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
-            "After each dictation the pill stays 5 seconds with a green tick and \"Pasted\".",
+            "The text is typed in where your cursor is; your clipboard is never touched.",
+            "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
+            "After each dictation the pill stays 5 seconds with a green tick and \"Typed in\".",
             "Its button Fix a word opens the small window to correct a word.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
@@ -164,6 +165,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.4.2", date: "1 December 2026", items: [
+            "Mac: your clipboard is no longer touched. Before: the app put the text on the clipboard, pressed ⌘V for you, and a second later put back only plain text — a copied picture, file or formatted text was lost, and the dictation landed in your clipboard history. Now: the text is typed straight in where your cursor is; whatever you had copied stays as it was.",
+            "Line breaks (for example in Notes style) are typed as Shift-Return, so a chat app makes a new line instead of sending the message.",
+            "The pill now says \"Typed in\" instead of \"Pasted\".",
+            "Only when the app may not type (Accessibility is off) does the text go to the clipboard, as before, and the pill says \"Copied — press ⌘V\".",
+            "Copy on the Dictate page and in Texts still copies, because you ask for it.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.4.1", date: "1 December 2026", items: [
             "Mac: a new menu-bar mark, your pick 6 — a small microphone with a D at its foot. Before: a plain microphone, easy to mix up with AMS Mic Check's. Now: the D says it is Dictation; it is as small as your other menu-bar icons and turns red while it listens.",
             "Mac: on your Mac the mark had been placed behind the camera notch, so you could never see it. It now sits in your always-shown group, between the three dots and the headphones.",
@@ -282,7 +291,8 @@ public enum Guide {
             "Tap the key twice to lock it on for long texts; tap once more to stop; Escape cancels.",
             "While you hold or when it is locked, tap Shift to change the style and Control to change the language.",
             "A small dark pill at the bottom of the screen shows the sound, the language and the style.",
-            "If the app may not insert text, the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
+            "The text is typed in where your cursor is; your clipboard is never touched.",
+            "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
             "The Mac asks once for Microphone, Input Monitoring and Accessibility.",
             "The app lives in the menu bar, with a microphone mark that is red while it listens, and it has a window.",
             "iPhone and iPad: the page Dictate has a big round microphone button, then the text with Copy and Share.",

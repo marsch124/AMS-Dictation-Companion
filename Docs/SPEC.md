@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4.1 — specification
+# AMS Dictation Companion 0.4.2 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -29,7 +29,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - It shows the sound (moving bars), the language (AUTO, EN, SV, DE) and the style, and the words "⇧ style · ⌃ language".
 - A lock mark in the pill means the key is locked on.
 - When the text went to the clipboard, the pill says "Copied — press ⌘V".
-- After every dictation (0.3.2) the pill stays 5 seconds with a green tick, "Pasted" (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
+- After every dictation (0.3.2) the pill stays 5 seconds with a green tick, "Typed in" (0.4.2; was "Pasted") (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
 - Missing permission (0.3.2): about 2 seconds after the start the pill shows for 12 seconds an orange dot, "<Input Monitoring / Microphone / Accessibility> is not allowed" and a button "Allow" that opens the right page of System Settings.
 - The pill lets clicks through to the app below, except while it shows a button.
 
@@ -130,7 +130,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - **Automatic language:** the same sound is heard once per ready language, at the same time. Each listener reports how sure it was (the average word confidence). Measured: about 0.9 for the right language, under 0.5 for a wrong one. `LanguagePick.pick` keeps the surest one (a little weight for how well the text reads as its language, a small head start for the language used last). If the best is under 0.7 sure (0.6 before 0.1.3), nothing is written and the app says "I could not make that out".
 - **Tidying:** first by rule (`Rules.tidy`: scratch that, filler sounds per language, My words, new line / new paragraph, spaces and capitals). Then, only for `Style.usesWritingHelp` (Short, Polite, Notes), Apple's on-device writing help (`FoundationModels`, `LanguageModelSession`) rewrites the text; it is woken up when the listening starts and gets 5 seconds. Its answer is used only if `Styles.accepts` passes: about the same length, at least 70–80 % of its longer words come from the original, at least 50–60 % of the original's longer words are still there, no "Sure / Here is / Subject:" opening, a question stays a question. Otherwise the rule-tidied text is used. Short phrases are put in last, so they are never rewritten.
 - **Mac hold key:** a listen-only keyboard watch (`CGEvent.tapCreate`, needs Input Monitoring). It never changes what is typed. The microphone goes on 0.18 seconds after the key goes down, so a tap or a shortcut with that key never switches it on. A press under 0.3 seconds is a tap; a second tap within 0.4 seconds locks on (`KeyGesture`).
-- **Mac insert:** the text is put on the clipboard, ⌘V is sent (`CGEvent.post`, needs Accessibility), and one second later the clipboard gets back what it held before. Without Accessibility the text stays on the clipboard and the pill says "Copied — press ⌘V".
+- **Mac insert (0.4.2):** the text is TYPED: `TypingPlan` cuts it into pieces of at most 20 UTF-16 letters (macOS limit per event) and line breaks; each piece is one key-down/up pair with `keyboardSetUnicodeString`, each line break is Shift-Return (keycode 36), 2 ms apart (`CGEvent.post`, needs Accessibility). The clipboard is never touched. Without Accessibility the text goes on the clipboard and the pill says "Copied — press ⌘V". Before 0.4.2: clipboard + ⌘V, then only plain text restored — a copied picture/file was lost.
 - **Styles page:** on the Mac only (iPhone and iPad cannot know which app the text goes to; there the style is picked on the Dictate page).
 - **Data:** one file `Documents/dictation.json` in the iCloud container `iCloud.com.schabbauer.AMSDictationCompanion`, merged per record, with a local copy and daily safety copies on each device (`App/Sources/Store.swift`, ported from AMS Health Mgt's safe store).
 - **Not tried on real devices in 0.1:** the hold key, the insert and the microphone on a real Mac with the three permissions given; the iPhone and iPad page with a real voice; iCloud between two devices.
@@ -267,3 +267,6 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 ## 0.4.1 (1 December 2026)
 - Menu-bar mark (his pick 6 of six drawn options): SF Symbol `mic` (14 pt, regular) with a heavy 8 pt "D" at its bottom right, drawn into one 17×16 pt NSImage (`MenuBarIcon`). Template (black/white with the menu bar) when idle; `mic.fill` + D in system red while listening.
 - His Mac: the status item's stored place ("NSStatusItem Preferred Position Item-0") was 1137, behind the camera notch; set to 100 so it shows between AMS Tidy Bar's drawer dots and the headphones.
+
+## 0.4.2 (1 December 2026)
+- His ask: "Sometimes I have something already copied and that is then overwritten." The Mac now types the text instead of pasting it (see Mac insert). Rule `TypingPlan` + data test. Pill word "Typed in".
