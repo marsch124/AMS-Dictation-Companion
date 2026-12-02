@@ -41,6 +41,8 @@ struct FixLastWindow: View {
     var addWord: () -> Void = {}
     @State private var selected: Set<Int> = []
     @State private var right = ""
+    /// 0.12: the window stays open after Save for a second word; these are the words saved so far.
+    @State private var saved: [String] = []
     @FocusState private var typing: Bool
 
     private let colour = Part.words.colour
@@ -55,12 +57,17 @@ struct FixLastWindow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // 0.9: no separate "Add a word" button — Save without a picked word does the same (a new word, nothing under Heard as).
+            if !saved.isEmpty {
+                Label("Saved to My words: " + saved.joined(separator: ", "), systemImage: "checkmark.circle")
+                    .font(.caption).foregroundStyle(.green)
+                    .accessibilityIdentifier("fixLast.saved")
+            }
             if last == nil {
                 Text("Nothing dictated yet. You can still add a word below.")
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("fixLast.nothing")
             } else {
-                Text("Click the words it got wrong.")
+                Text(saved.isEmpty ? "Click the words it got wrong." : "Saved. Click another word, or press Done.")
                     .font(.subheadline.weight(.medium)).foregroundStyle(colour)
                 WordFlow(spacing: 4) {
                     ForEach(Array(tokens.enumerated()), id: \.offset) { index, token in
@@ -89,7 +96,7 @@ struct FixLastWindow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
-                Button { close() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                Button { close() } label: { Text(saved.isEmpty ? "Cancel" : "Done").frame(maxWidth: .infinity) }
                     .buttonStyle(SideButtonStyle(colour: colour))
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("fixLast.cancel")
@@ -103,6 +110,7 @@ struct FixLastWindow: View {
         .padding(14)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
+        .onChange(of: last?.id) { _, _ in selected = []; right = "" }
         .onAppear {
             if let pick, tokens.indices.contains(pick) { selected = [pick] }
             // Pictures: `-fixDemo` shows a word already picked and the right spelling typed (invented sample text).
@@ -123,7 +131,11 @@ struct FixLastWindow: View {
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
         store.save(word)
         NotificationCenter.default.post(name: .wordSavedFromPanel, object: word.text)
-        close()
+        // 0.12: stay open for the next word.
+        if !saved.contains(word.text) { saved.append(word.text) }
+        selected = []
+        right = ""
+        typing = false
     }
 }
 

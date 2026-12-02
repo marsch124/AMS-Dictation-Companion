@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.11 — specification
+# AMS Dictation Companion 0.12 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -42,6 +42,9 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Hint (0.11): while listening and locked, before any words, the bottom line reads "tap a chip: style · language"; held (not locked) it stays "⇧ style · ⌃ language".
 - Tap a word (0.11, Mac): for the 6 seconds of the Typed in state (Undo + Fix a word) the pill has a top row with the newest line of what was typed (the last wrapped line, same wrapping as the live text). Each word is a tap target, accessibility id `pill.word.<index>`. The token index is the number of words before the newest line plus the word's position in that line, i.e. the index into the word list of the whole last dictation. A tap opens "Fix last dictation" with that token already picked (before: the window opened with nothing picked and you picked the word there).
 - Size (0.11): the Typed in pill with the word row is two rows with rounded corners 14 pt, like the listening pill. Undo (⌃⌥Z) and Fix a word (⌃⌥F) are unchanged.
+- Language menu (0.12, Mac): the purple language chip (accessibility id `pill.language`, unchanged) is a small pop-up menu (before, 0.11: a click cycled to the next language one at a time). It lists exactly three entries, "English · EN", "Svenska · SV", "Deutsch · DE"; there is no Auto entry (Auto stays in Settings and the menu-bar menu, and the Control key still cycles Auto/EN/SV/DE). Choosing an entry sets that language, the same as the Control tap would. Hover help: "Choose the language" (was "Change the language"). The chip is still enabled only when the state is listening AND the key is locked. The blue style chip (`pill.style`) still switches to the next style on a click.
+- Fix last dictation stays open (0.12, Mac): Save no longer closes the window (before, 0.11: it closed). After a Save the picked words and the Right spelling box are cleared, a green line "Saved to My words: <words so far>" shows (accessibility id `fixLast.saved`; the list grows with every Save in this opening), the heading reads "Saved. Click another word, or press Done.", and the Cancel button is called "Done". Before any save, Cancel and Escape close the window as before; after a save, Done and Escape close it. Each Save still posts `wordSavedFromPanel`, so the pill shows the "Saved to My words: <word>" note for 3 s.
+- Guide (0.12): the pill part describes the language menu and that Auto is not in it; the Fix a word part describes the second word, the green line and Done; sign "Purple chip in the pill" says it opens a language menu (locked only); What's new 0.12. iPhone and iPad unchanged.
 - Guide (0.11): the pill part lists tapping chips (locked only) and the word row; signs "Blue chip in the pill" and "Purple chip in the pill" say they are tappable only when locked, new sign "Word in the Typed in pill"; What's new 0.11. iPhone and iPad unchanged.
 - Undo and drag (0.5): see §0.5.
 
@@ -124,7 +127,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Undo in the pill | Removes the text just typed |
 | Two lines of words in the pill | What it hears right now (a preview); dim top line = older words, bright bottom line = newest |
 | Blue chip in the pill | The style |
-| Purple chip in the pill | The language |
+| Purple chip in the pill | The language; tap it (key locked) to choose English, Svenska or Deutsch |
 | Lock mark in the pill | Locked on |
 | Orange dot on a Settings permission row or in the pill | Permission missing |
 | Green tick on a Settings permission row | Permission given |

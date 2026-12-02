@@ -243,7 +243,7 @@ struct PillView: View {
     var onAllow: () -> Void = {}
     /// 0.11: tap a chip while the pill is locked on to change the style / language; tap a word after a dictation to fix it.
     var onStyle: () -> Void = {}
-    var onLanguage: () -> Void = {}
+    var onPickLanguage: (LanguageChoice) -> Void = { _ in }
     var doneText: String = ""
     var onWord: (Int) -> Void = { _ in }
 
@@ -285,12 +285,18 @@ struct PillView: View {
                     }
                     .buttonStyle(.plain).allowsHitTesting(locked).help("Change the style")
                     .accessibilityIdentifier("pill.style")
-                    Button(action: onLanguage) {
+                    // 0.12: a small pop-up with the three languages (no Auto) instead of cycling.
+                    Menu {
+                        ForEach(Language.allCases) { language in
+                            Button("\(language.name)  ·  \(language.short)") { onPickLanguage(LanguageChoice(rawValue: language.rawValue) ?? .en) }
+                        }
+                    } label: {
                         Text(language).foregroundStyle(Color(red: 0.88, green: 0.70, blue: 0.98))
                             .frame(maxWidth: .infinity)
                             .background(Color.purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
                     }
-                    .buttonStyle(.plain).allowsHitTesting(locked).help("Change the language")
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden)
+                    .allowsHitTesting(locked).help("Choose the language")
                     .accessibilityIdentifier("pill.language")
                 }
                 .font(.caption)
@@ -645,6 +651,7 @@ final class MacController: ObservableObject {
             }
         }
         announceSavedWords()
+        watchMenus()
         // The pill follows the dictation.
         watchers.append(dictation.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.redrawPill() }
@@ -810,6 +817,16 @@ final class MacController: ObservableObject {
     }
 
     /// 0.7: after a word is saved in a small window the pill says "Saved to My words" for 3 seconds.
+    private func watchMenus() {
+        let begin = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.menuOpen = true }
+        }
+        let end = NotificationCenter.default.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.menuOpen = false; self?.redrawPill() }
+        }
+        watchers.append(contentsOf: [begin, end])
+    }
+
     private func announceSavedWords() {
         let token = NotificationCenter.default.addObserver(forName: .wordSavedFromPanel, object: nil, queue: .main) { [weak self] note in
             let word = (note.object as? String) ?? ""
@@ -832,7 +849,11 @@ final class MacController: ObservableObject {
         redrawPill()
     }
 
+    /// 0.12: while the language pop-up (or any menu) is open the pill is not redrawn, or the live words would close it.
+    private var menuOpen = false
+
     private func redrawPill() {
+        guard !menuOpen else { return }
         guard let pillState else { pill.hide(); return }
         pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
                            language: dictation.language.short, style: dictation.style.name,
@@ -844,7 +865,7 @@ final class MacController: ObservableObject {
                                self?.setPill(nil)
                            },
                            onStyle: { [weak self] in if let self { self.dictation.style = self.dictation.style.next } },
-                           onLanguage: { [weak self] in if let self { self.dictation.language = self.dictation.language.next } },
+                           onPickLanguage: { [weak self] choice in self?.dictation.language = choice },
                            doneText: { if case .done = pillState { return store.library.liveTexts.first?.text ?? "" } else { return "" } }(),
                            onWord: { [weak self] index in self?.showFix(pick: index) }),
                   takesClicks: pillState.takesClicks || (pillState == .listening && dictation.locked))

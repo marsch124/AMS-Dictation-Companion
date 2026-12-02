@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.11"
+    public static let appVersion = "0.12"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -58,8 +58,8 @@ public enum Guide {
             "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
             "On the left five thin coloured bars show the sound; on the right two small chips show the style (blue) and the language (purple: AUTO, EN, SV or DE).",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
-            "When locked on (Globe twice), tap the blue chip for the next style or the purple chip for the next language.",
-            "The chips answer a tap only when dictation is locked on; while you hold the key they do nothing.",
+            "When locked on (Globe twice), tap the blue chip for the next style, or tap the purple chip to choose the language from a small menu: English · EN, Svenska · SV, Deutsch · DE.",
+            "The chips answer a tap only when dictation is locked on; while you hold the key they do nothing. Auto stays in Settings and the menu bar menu, and the Control key still cycles Auto, EN, SV, DE.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
             "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
             "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
@@ -117,6 +117,8 @@ public enum Guide {
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The pill then says Saved to My words and the word, for 3 seconds.",
+            "The window stays open for a second word: the picked words and the Right spelling box are cleared, a green line says Saved to My words with the words so far, and the heading says Saved. Click another word, or press Done.",
+            "Before any save, Cancel (or Escape) closes the window; after a save the button is called Done.",
             "For a word that is not in the text, such as a name, pick nothing, type it in Right spelling and press Save: it is just added to My words.",
             "The text already written stays as it is; fix it there by hand once.",
             "Add word… in the same menu opens a small window for a new word without the big window.",
@@ -164,7 +166,7 @@ public enum Guide {
         Sign(mark: "Undo in the pill", meaning: "Removes the text just typed."),
         Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
         Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite); tap it for the next style, only when the key is locked."),
-        Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE); tap it for the next language, only when the key is locked."),
+        Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE); tap it to choose English, Svenska or Deutsch from a small menu, only when the key is locked."),
         Sign(mark: "Word in the Typed in pill", meaning: "Tap it to open Fix last dictation with that word picked."),
         Sign(mark: "Green tick in the pill", meaning: "The text is in."),
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
@@ -189,6 +191,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.12", date: "2 December 2026", items: [
+            "Mac, your ask: choose the language from a menu. Before (0.11): a tap on the purple language chip in the pill went to the next language, one at a time. Now: it opens a small pop-up menu with exactly three languages: English · EN, Svenska · SV, Deutsch · DE. Hovering the chip says \"Choose the language\".",
+            "Auto is not in that menu. It is still in Settings and in the menu bar menu, and the Control key still cycles Auto, EN, SV, DE. The chip still answers only when dictation is locked on (Globe twice). The blue style chip still goes to the next style on a tap.",
+            "Mac, your ask: Fix last dictation stays open for a second word. Before: Save closed the window. Now: after Save the picked words and the Right spelling box are cleared, a green line says \"Saved to My words:\" and the words so far, the heading says \"Saved. Click another word, or press Done.\", and the Cancel button is called Done.",
+            "Cancel (before any save) and Escape still close the window. Each Save still shows the \"Saved to My words\" note in the pill.",
+            "How it works: the part The pill describes the language menu; the part Fix a word describes the window staying open and Done. Signs: the purple chip sign now says it opens a language menu.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.11", date: "2 December 2026", items: [
             "Mac, your ask: tap a chip. Before: the style and the language could only be changed with the keys Shift and Control. Now: when you have locked dictation on (Globe twice), tap the blue style chip (Polite) for the next style, the purple language chip (EN) for the next language, same as the keys.",
             "While you hold the key (not locked) the chips do nothing, because you cannot click while holding. Hovering a chip says \"Change the style\" or \"Change the language\".",
