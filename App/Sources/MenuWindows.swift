@@ -47,31 +47,18 @@ struct FixLastWindow: View {
     private var tokens: [String] { WordLearning.tokens(last?.text ?? "") }
     private var misheard: String { WordLearning.misheard(tokens: tokens, selected: selected) }
     private var canSave: Bool {
-        !misheard.isEmpty && !right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // 0.8: no second "Fix last dictation" (the window's title bar has it); the Add a word pill says what it is for.
-            HStack(spacing: 8) {
-                Button(action: addWord) {
-                    Label("Add a word", systemImage: "plus")
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.white)
-                .background(Color.blue, in: Capsule())
-                .accessibilityIdentifier("fixLast.addWord")
-                Text("For a word that is not in this text, such as a name: it goes straight into My words.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // 0.9: no separate "Add a word" button — Save without a picked word does the same (a new word, nothing under Heard as).
             if last == nil {
-                Text("Nothing dictated yet.")
+                Text("Nothing dictated yet. You can still add a word below.")
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("fixLast.nothing")
             } else {
-                Text("Or click the words it got wrong.")
+                Text("Click the words it got wrong.")
                     .font(.subheadline.weight(.medium)).foregroundStyle(colour)
                 WordFlow(spacing: 4) {
                     ForEach(Array(tokens.enumerated()), id: \.offset) { index, token in
@@ -83,21 +70,21 @@ struct FixLastWindow: View {
                 .accessibilityIdentifier("fixLast.words")
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Heard as").font(.caption.weight(.medium)).foregroundStyle(.purple)
-                    Text(misheard.isEmpty ? "—" : misheard)
+                    Text(misheard.isEmpty ? "— (nothing picked: a new word)" : misheard)
                         .accessibilityIdentifier("fixLast.heard")
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Right spelling").font(.caption.weight(.medium)).foregroundStyle(.green)
-                    TextField("How it should be written", text: $right)
-                        .textFieldStyle(.roundedBorder)
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.green.opacity(0.6), lineWidth: 1))
-                        .focused($typing)
-                        .onSubmit { if canSave { save() } }
-                        .accessibilityIdentifier("fixLast.right")
-                    SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
-                    Text("It goes into My words, and the mistake is fixed from your next dictation on.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Right spelling").font(.caption.weight(.medium)).foregroundStyle(.green)
+                TextField("How it should be written", text: $right)
+                    .textFieldStyle(.roundedBorder)
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.green.opacity(0.6), lineWidth: 1))
+                    .focused($typing)
+                    .onSubmit { if canSave { save() } }
+                    .accessibilityIdentifier("fixLast.right")
+                SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
+                Text("It goes into My words. With a word picked, the mistake is fixed from your next dictation on; with none picked, a name or word you type is just added.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
                 Button { close() } label: { Text("Cancel").frame(maxWidth: .infinity) }

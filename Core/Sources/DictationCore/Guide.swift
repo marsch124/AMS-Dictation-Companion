@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.8"
+    public static let appVersion = "0.9"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -112,7 +112,7 @@ public enum Guide {
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The pill then says Saved to My words and the word, for 3 seconds.",
-            "The blue pill + Add a word at the top opens Add word, for a word that is not in the dictation, such as a name.",
+            "For a word that is not in the text, such as a name, pick nothing, type it in Right spelling and press Save: it is just added to My words.",
             "The text already written stays as it is; fix it there by hand once.",
             "Add word… in the same menu opens a small window for a new word without the big window.",
         ]),
@@ -181,6 +181,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.9", date: "2 December 2026", items: [
+            "Mac, your question \"isn't Add a word the same as Save?\": yes, so the blue + Add a word pill is gone from Fix last dictation (0.8 had it). Before: Save only worked when you had picked a wrong word. Now: Save also works with no word picked, when you have typed a spelling in Right spelling; the word is added to My words with nothing under Heard as.",
+            "\"Heard as\" says \"nothing picked: a new word\" until you pick a word. The window also opens when nothing has been dictated yet, so a word can be added from it.",
+            "Add word… in the menu bar menu is still there, for the full editor (several Heard as spellings).",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.8", date: "2 December 2026", items: [
             "Mac, your ask: keys for the pill. Before: during the 6 seconds after a dictation you had to move the mouse to Undo or Fix a word. Now: press Control + Option + Z for Undo, Control + Option + F for Fix a word. The keys are written on the two buttons. They work only while the buttons show.",
             "Mac, your ask: the Add a word button is a pill with an explanation. Before: a small orange text at the top right with no explanation. Now: a blue pill \"+ Add a word\" at the top left with the line \"For a word that is not in this text, such as a name: it goes straight into My words.\"",
