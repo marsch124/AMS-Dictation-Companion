@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.4.7 — specification
+# AMS Dictation Companion 0.5 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -31,7 +31,9 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - When the text went to the clipboard, the pill says "Copied — press ⌘V".
 - After every dictation (0.3.2) the pill stays 5 seconds with a green tick, "Typed in" (0.4.2; was "Pasted") (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
 - Missing permission (0.3.2): about 2 seconds after the start the pill shows for 12 seconds an orange dot, "<Input Monitoring / Microphone / Accessibility> is not allowed" and a button "Allow" that opens the right page of System Settings.
-- The pill lets clicks through to the app below, except while it shows a button.
+- The pill takes clicks where it is drawn (0.5; the panel is only as big as the pill). Before 0.5 it let clicks through except while it showed a button.
+- Live words (0.5): while speaking, the last 7 heard words show in grey after the style (§0.5).
+- Undo and drag (0.5): see §0.5.
 
 ## 4. Dictate on iPhone and iPad
 - A page "Dictate" in the app.
@@ -109,6 +111,8 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Red microphone with a D in the menu bar | Listening |
 | Pill with moving bars | Listening |
 | Green tick in the pill | The text is in |
+| Undo in the pill | Removes the text just typed |
+| Grey words in the pill | What it hears right now (a preview) |
 | Lock mark in the pill | Locked on |
 | Orange dot on a Settings permission row or in the pill | Permission missing |
 | Green tick on a Settings permission row | Permission given |
@@ -250,7 +254,7 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 ## 0.3.2 (1 December 2026)
 - Before (0.3): the big window opened at start whenever macOS reported a missing permission. Now: `MacLaunch.mainWindow` is suppressed unless launch words ask for it; it opens only from the menu or on reopen (0.3.1).
 - `PillState` gets `.done(String)` ("Pasted" / "Copied — press ⌘V", green tick, "Fix a word" button) and `.missing(Permission)` (orange dot, "<name> is not allowed", "Allow" button).
-- `PillState.takesClicks` is true only for those two states; the pill panel has `ignoresMouseEvents = false` only then, otherwise clicks pass through.
+- `PillState.takesClicks` is true only for those two states; the pill panel has `ignoresMouseEvents = false` only then, otherwise clicks pass through. (Replaced in 0.5: the pill takes clicks where it is drawn.)
 - `MacController.showFor(seconds:)` shows a state and hides it again: 5 s for `.done`, 12 s for `.missing`.
 - `sayMissingPermission()` runs 2 s after the start and shows `.missing` for the first permission not given (Input Monitoring, Microphone, Accessibility).
 - The small windows (Add word, Fix last dictation) are AppKit `NSPanel`s (`SmallPanels`, level floating) instead of SwiftUI `Window` scenes, so the pill can open them. Closing hides the app, so the keyboard returns to the app you were writing in.
@@ -288,3 +292,15 @@ Measured 1 Dec 2026 on the owner's Mac (MacBook Pro M1 Max, macOS 26.6.2) with t
 
 ## 0.4.7 (1 December 2026)
 - His "move it up 10": pill panel y = visibleFrame.minY + 14 (was +4).
+
+## 0.5 (2 December 2026)
+Mac only; nothing changes on iPhone and iPad.
+- Space between dictations: when you dictate again into the same app within 60 seconds (`Joiner.within`), a space is typed first, so texts never run together (before: "…nowOkay"). Rule `Joiner.needsSpace`: no space when the new text starts with . , ; : ! ? ) … » ” ' ’.
+- Undo in the pill: after a dictation the pill shows "Typed in", then two buttons: "Undo" (SF symbol arrow.uturn.backward) and "Fix a word". Undo removes the text just typed: it presses Delete once per letter, including the leading space.
+- Undo is offered only until you press any key or click elsewhere; after a key press the Undo button disappears. The text stays in History. When the text went to the clipboard (Accessibility off), there is no Undo.
+- Drag the pill: drag it with the mouse to any place; it stays there next time. The place is saved as its spot on the screen, relative to the screen's edges.
+- Settings › Dictating has "Pill place" with a button "Put back" (SF symbol arrow.counterclockwise) that returns the pill to the standard place (bottom, a quarter in from the left, 14 points up).
+- The pill now catches clicks where it is drawn; the panel is only as big as the pill. Before: it let clicks through (except while it showed a button). This replaces the click-through rule of 0.3.2.
+- Live words: while you speak, the pill shows the last 7 words it hears, in grey, after the style, with "…" in front when there were more (rule `Joiner.tail`).
+- The live words are a quick preview from Apple's listener in the chosen language (Automatic: the language used last). The finished text can differ, because the full listening (and Whisper when it is on) runs after you let go.
+- Guide: pill part gets lines for live words, Undo, drag with Put back, and the space; signs "Undo in the pill" and "Grey words in the pill"; What's new 0.5.

@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.4.7"
-    public static let date = "1 December 2026"
+    public static let appVersion = "0.5"
+    public static let date = "2 December 2026"
 
     // MARK: - How it works
 
@@ -50,11 +50,16 @@ public enum Guide {
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
             "While you speak, a small dark pill shows at the bottom of the screen, a quarter of the way in from the left, out of the way of text fields.",
             "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
+            "Drag the pill with the mouse to any place; it stays there next time.",
+            "Settings › Dictating › Pill place has the button Put back, which returns it to the standard place.",
+            "While you speak, the last 7 words it hears show in grey after the style, as a quick preview; the finished text can differ.",
+            "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
             "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
             "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
             "After each dictation the pill stays 5 seconds with a green tick and \"Typed in\".",
+            "Its button Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
             "Its button Fix a word opens the small window to correct a word.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
@@ -148,6 +153,8 @@ public enum Guide {
         Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Undo in the pill", meaning: "Removes the text just typed."),
+        Sign(mark: "Grey words in the pill", meaning: "What the app hears right now; a quick preview, the finished text can differ."),
         Sign(mark: "Green tick in the pill", meaning: "The text is in."),
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
@@ -169,6 +176,20 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.5", date: "2 December 2026", items: [
+            "Mac, your ask: a space between dictations. Before: dictating again into the same app ran the texts together (\"…nowOkay\"). Now: when you dictate again into the same app within a minute, a space is typed first. Not when the new text starts with . , ; : ! ? ) … » \" ' or ’.",
+            "Mac, your ask: Undo in the pill. Before: after a dictation the pill showed \"Typed in\" and the button Fix a word only. Now: it shows \"Typed in\", then two buttons, Undo and Fix a word.",
+            "Undo removes the text just typed, including its leading space. It is offered only until you press any key or click elsewhere; after that the button goes away.",
+            "The text stays in History after an Undo. When the text went to the clipboard (Accessibility off), there is no Undo.",
+            "Mac, your ask: drag the pill. Before: it always sat at the bottom, a quarter in from the left. Now: drag it with the mouse to any place; it stays there next time.",
+            "New in Settings › Dictating: Pill place, with the button Put back. It returns the pill to the standard place (bottom, a quarter in from the left, 14 points up).",
+            "The pill now takes clicks where it is drawn, and it is only as big as itself. Before: it let all clicks through to the app below, except while it showed a button.",
+            "Mac, your ask: live words. Before: while you spoke, the pill showed only the sound, the language and the style. Now: it also shows the last 7 words it hears, in grey (with \"…\" in front when there were more).",
+            "These words are a quick preview from Apple's listener in the chosen language (Automatic: the language used last). The finished text can differ, because the full listening, and Whisper when it is on, runs after you let go.",
+            "How it works: the part The pill has the lines for live words, Undo, dragging with Put back, and the space between dictations.",
+            "Signs: new \"Undo in the pill\" (removes the text just typed) and \"Grey words in the pill\" (what the app hears right now, a preview).",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.4.7", date: "1 December 2026", items: [
             "Mac, your ask: the pill sits 10 points higher. Before: 4 points above the bottom of the screen (or the Dock). Now: 14 points.",
             "Nothing else changes.",

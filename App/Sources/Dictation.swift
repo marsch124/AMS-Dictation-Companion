@@ -73,6 +73,9 @@ final class Dictation: ObservableObject {
     let store: Store
     private let recorder = Recorder()
     private var targetApp = ""
+    /// 0.5: the language for the live preview under Automatic — the one heard last (English at first).
+    var lastHeardLanguage: Language { lastLanguage ?? .en }
+
     private var lastLanguage: Language? {
         get { UserDefaults.standard.string(forKey: "lastLanguage").flatMap(Language.init(rawValue:)) }
         set { UserDefaults.standard.set(newValue?.rawValue, forKey: "lastLanguage") }

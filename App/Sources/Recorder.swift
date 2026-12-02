@@ -59,6 +59,9 @@ final class Recorder: NSObject {
     ]
 
     #if os(macOS)
+    /// 0.5: the live sound, for the words shown in the pill while you speak (set by `LiveWords`).
+    nonisolated(unsafe) static var soundTap: ((AVAudioPCMBuffer) -> Void)?
+    private let soundQueue = DispatchQueue(label: "dictation.sound")
     private var session: AVCaptureSession?
     private var output: AVCaptureAudioFileOutput?
     private var finished: CheckedContinuation<Void, Never>?
@@ -94,6 +97,11 @@ final class Recorder: NSObject {
         guard session.canAddInput(input), session.canAddOutput(output) else { throw RecordError.noMicrophone }
         session.addInput(input)
         session.addOutput(output)
+        let data = AVCaptureAudioDataOutput()
+        if session.canAddOutput(data) {
+            data.setSampleBufferDelegate(self, queue: soundQueue)
+            session.addOutput(data)
+        }
         session.startRunning()
         output.startRecording(to: url, outputFileType: .caf, recordingDelegate: self)
         self.session = session
@@ -171,6 +179,23 @@ extension Recorder: AVCaptureFileOutputRecordingDelegate {
                     from connections: [AVCaptureConnection], error: Error?) {
         lock.lock(); let waiting = finished; finished = nil; lock.unlock()
         waiting?.resume()
+    }
+}
+#endif
+
+#if os(macOS)
+extension Recorder: AVCaptureAudioDataOutputSampleBufferDelegate {
+    /// 0.5: hands the live sound to the preview listener; the file recording is not touched.
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let tap = Recorder.soundTap,
+              let description = CMSampleBufferGetFormatDescription(sampleBuffer) else { return }
+        let format = AVAudioFormat(cmAudioFormatDescription: description)
+        let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sampleBuffer))
+        guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
+        buffer.frameLength = frames
+        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames),
+                                                           into: buffer.mutableAudioBufferList) == noErr else { return }
+        tap(buffer)
     }
 }
 #endif

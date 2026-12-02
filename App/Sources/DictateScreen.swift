@@ -68,7 +68,9 @@ struct DictateScreen: View {
                 Text("While it listens, this pill shows at the bottom of your screen, left of the middle:")
                     .font(.footnote).foregroundStyle(.secondary)
                 PillView(state: demoState, level: 0.7, locked: Launch.pillDemo == "locked",
-                         language: dictation.language.short, style: Style.polite.name)
+                         language: dictation.language.short, style: Style.polite.name,
+                         heard: Launch.pillDemo == "heard" ? "…vi ses på Brixtorp i morgon klockan åtta" : "",
+                         canUndo: Launch.pillDemo == "done")
             }
             .padding(.top, 4)
         }

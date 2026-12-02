@@ -2,6 +2,7 @@
 import SwiftUI
 import AppKit
 import AVFoundation
+import Speech
 import ServiceManagement
 import DictationCore
 
@@ -130,6 +131,7 @@ final class KeyTap {
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
             return
         }
+        if event.getIntegerValueField(.eventSourceUserData) == Inserter.marker { return }   // our own typing (0.5)
         let code = event.getIntegerValueField(.keyboardEventKeycode)
         if type == .keyDown {
             if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { onEvent?(.key(code)) }
@@ -163,6 +165,7 @@ enum Inserter {
             return false
         }
         let source = CGEventSource(stateID: .combinedSessionState)
+        source?.userData = marker
         for step in TypingPlan.steps(for: text) {
             switch step {
             case .text(let piece):
@@ -183,6 +186,24 @@ enum Inserter {
             usleep(2_000)   // a breath between pieces, so slow apps keep the order
         }
         return true
+    }
+
+    /// 0.5: every key this app presses carries this mark, so its own key watch does not take them for the owner's.
+    static let marker: Int64 = 0x414D_5344
+
+    /// 0.5 Undo: presses Delete once per letter that was typed.
+    static func deleteBack(_ count: Int) {
+        guard count > 0, CGPreflightPostEventAccess() else { return }
+        let source = CGEventSource(stateID: .combinedSessionState)
+        source?.userData = marker
+        for _ in 0..<count {
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: source, virtualKey: 51, keyDown: down)
+                event?.flags = []
+                event?.post(tap: .cgSessionEventTap)
+            }
+            usleep(1_500)
+        }
     }
 }
 
@@ -209,7 +230,11 @@ struct PillView: View {
     var locked: Bool
     var language: String
     var style: String
+    /// 0.5: the last words heard while you speak (a preview), and whether Undo is still safe.
+    var heard: String = ""
+    var canUndo: Bool = false
     var onFix: () -> Void = {}
+    var onUndo: () -> Void = {}
     var onAllow: () -> Void = {}
 
     var body: some View {
@@ -224,7 +249,13 @@ struct PillView: View {
                 LevelBars(level: level)
                 Text(language).font(.caption).foregroundStyle(.white.opacity(0.75))
                 Text(style).font(.callout).foregroundStyle(.white)
-                Text("⇧ style · ⌃ language").font(.caption).foregroundStyle(.white.opacity(0.6))
+                if heard.isEmpty {
+                    Text("⇧ style · ⌃ language").font(.caption).foregroundStyle(.white.opacity(0.6))
+                } else {
+                    Text(heard).font(.callout).foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1).truncationMode(.head).frame(maxWidth: 320, alignment: .leading)
+                        .accessibilityIdentifier("pill.heard")
+                }
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
                 Text("Writing…").font(.callout).foregroundStyle(.white)
@@ -234,6 +265,13 @@ struct PillView: View {
                 Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
                     .accessibilityHidden(true)
                 Text(words).font(.callout).foregroundStyle(.white)
+                if canUndo {
+                    Button(action: onUndo) {
+                        Label("Undo", systemImage: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityIdentifier("pill.undo")
+                }
                 Button(action: onFix) {
                     Label("Fix a word", systemImage: "character.cursor.ibeam")
                 }
@@ -297,41 +335,196 @@ enum PillLook {
     static var solidity: CGFloat { CGFloat(1 - min(max(seeThrough, 0), 0.7)) }
 }
 
-/// The pill's own little window: floats over everything, never takes the keyboard, lets clicks through.
+/// 0.5: where the pill sits. Standard: its middle a quarter of the screen in from the left, 14 pt up (0.4.7).
+/// Dragged by the owner: kept as a share of the screen's width and points above its bottom, so it fits any screen.
+enum PillPlace {
+    private static let xKey = "pillPlaceX", yKey = "pillPlaceY"
+    static var isMoved: Bool { UserDefaults.standard.object(forKey: xKey) != nil }
+    static func reset() {
+        UserDefaults.standard.removeObject(forKey: xKey)
+        UserDefaults.standard.removeObject(forKey: yKey)
+        NotificationCenter.default.post(name: .pillPlaceChanged, object: nil)
+    }
+    /// The pill's middle-bottom point on this screen area.
+    static func anchor(in area: NSRect) -> NSPoint {
+        let share = UserDefaults.standard.object(forKey: xKey) as? Double ?? 0.25
+        let up = UserDefaults.standard.object(forKey: yKey) as? Double ?? 14
+        return NSPoint(x: area.minX + area.width * share, y: area.minY + up)
+    }
+    static func save(middleBottom point: NSPoint, in area: NSRect) {
+        let share = min(max((point.x - area.minX) / max(area.width, 1), 0), 1)
+        let up = min(max(point.y - area.minY, 0), area.height - 30)
+        UserDefaults.standard.set(Double(share), forKey: xKey)
+        UserDefaults.standard.set(Double(up), forKey: yKey)
+        NotificationCenter.default.post(name: .pillPlaceChanged, object: nil)
+    }
+}
+
+extension Notification.Name {
+    static let pillPlaceChanged = Notification.Name("AMSDictationPillPlaceChanged")
+}
+
+/// 0.5 Pick 5: a quick preview of what is heard while you speak, from Apple's listener fed live from the microphone.
+/// The finished text still comes from the full listening after you let go (it can differ).
+@MainActor
+final class LiveWords {
+    private(set) var tail = ""
+    var onChange: (() -> Void)?
+    private var task: Task<Void, Never>?
+    private var feed: AsyncStream<AnalyzerInput>.Continuation?
+    private var converter: AVAudioConverter?
+    private var format: AVAudioFormat?
+
+    func start(language: Language, words: [String]) {
+        stop()
+        tail = ""
+        let (stream, feed) = AsyncStream<AnalyzerInput>.makeStream()
+        self.feed = feed
+        task = Task { [weak self] in
+            // The dictation listener (learns My words) when its pack is on this Mac, else the newer one (en, de).
+            let wanted = Locale(identifier: language.localeID)
+            var module: (any SpeechModule)?
+            var results: AsyncThrowingStream<(String, Bool), Error>?
+            if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
+                let t = DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
+                                             reportingOptions: [.volatileResults], attributeOptions: [])
+                if await AssetInventory.status(forModules: [t]) == .installed {
+                    module = t
+                    results = AsyncThrowingStream { c in Task { do { for try await r in t.results { c.yield((String(r.text.characters), r.isFinal)) }; c.finish() } catch { c.finish(throwing: error) } } }
+                }
+            }
+            if module == nil, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
+                let t = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+                if await AssetInventory.status(forModules: [t]) == .installed {
+                    module = t
+                    results = AsyncThrowingStream { c in Task { do { for try await r in t.results { c.yield((String(r.text.characters), r.isFinal)) }; c.finish() } catch { c.finish(throwing: error) } } }
+                }
+            }
+            guard let module, let results,
+                  let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else { return }
+            let analyzer = SpeechAnalyzer(modules: [module])
+            if !words.isEmpty {
+                let context = AnalysisContext()
+                context.contextualStrings[.general] = words
+                try? await analyzer.setContext(context)
+            }
+            await MainActor.run { self?.format = format }
+            Recorder.soundTap = { buffer in Task { @MainActor in self?.take(buffer) } }
+            try? await analyzer.start(inputSequence: stream)
+            var done = ""
+            do {
+                for try await (part, isFinal) in results {
+                    if isFinal { done += part }
+                    let shown = isFinal ? done : done + part
+                    await MainActor.run {
+                        guard let self else { return }
+                        self.tail = Joiner.tail(shown)
+                        self.onChange?()
+                    }
+                }
+            } catch {}
+            _ = analyzer
+        }
+    }
+
+    func stop() {
+        Recorder.soundTap = nil
+        feed?.finish()
+        feed = nil
+        task?.cancel()
+        task = nil
+        converter = nil
+        format = nil
+        tail = ""
+    }
+
+    private func take(_ buffer: AVAudioPCMBuffer) {
+        guard let feed, let format else { return }
+        if buffer.format == format { feed.yield(AnalyzerInput(buffer: buffer)); return }
+        if converter == nil || converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: format) }
+        guard let converter else { return }
+        let ratio = format.sampleRate / buffer.format.sampleRate
+        guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32) else { return }
+        var given = false
+        converter.convert(to: out, error: nil) { _, status in
+            if given { status.pointee = .noDataNow; return nil }
+            given = true
+            status.pointee = .haveData
+            return buffer
+        }
+        if out.frameLength > 0 { feed.yield(AnalyzerInput(buffer: out)) }
+    }
+}
+
+/// The pill's own little window: floats over everything, never takes the keyboard. 0.5: exactly as big as the pill
+/// (so it catches clicks only where it is drawn) and can be dragged; its place is kept (`PillPlace`).
 @MainActor
 final class PillWindow {
     private var panel: NSPanel?
+    private var host: NSHostingView<AnyView>?
+    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     func show<Content: View>(_ content: Content, takesClicks: Bool = false) {
-        let size = NSSize(width: 460, height: 60)
         let panel = self.panel ?? {
-            let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
+            let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 30), styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
             p.isOpaque = false
             p.backgroundColor = .clear
             p.hasShadow = false
             p.level = .statusBar
-            p.ignoresMouseEvents = true
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             p.hidesOnDeactivate = false
             self.panel = p
             return p
         }()
-        panel.ignoresMouseEvents = !takesClicks
-        panel.contentView = NSHostingView(rootView: content.frame(width: size.width, height: size.height, alignment: .bottom))
-        // 0.4.5 put it bottom LEFT (it sat in the middle, over text fields); 0.4.6, his "move it back half ways":
-        // its middle now sits a quarter of the screen in from the left.
-        let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
-        if let area = screen?.visibleFrame {
-            panel.setFrame(NSRect(x: area.minX + area.width / 4 - size.width / 2, y: area.minY + 14, width: size.width, height: size.height), display: true)   // 0.4.7: 10 pt higher (his ask)
+        panel.ignoresMouseEvents = false
+        let view = AnyView(content.gesture(
+            DragGesture(minimumDistance: 3, coordinateSpace: .global)
+                .onChanged { [weak self] _ in self?.dragged() }
+                .onEnded { [weak self] _ in self?.dropped() }))
+        if let host { host.rootView = view } else {
+            let host = NSHostingView(rootView: view)
+            panel.contentView = host
+            self.host = host
         }
-        // How solid the pill is (Settings › Pill: see-through); 1 = solid.
+        let size = host?.fittingSize ?? NSSize(width: 200, height: 30)
+        if dragStart == nil, let area = screenArea() {
+            let anchor = PillPlace.anchor(in: area)
+            panel.setFrame(NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height), display: true)
+        } else {
+            var frame = panel.frame
+            frame.size = size
+            panel.setFrame(frame, display: true)
+        }
+        // How solid the pill is (Settings › Pill see-through); 1 = solid.
         panel.alphaValue = PillLook.solidity
         panel.orderFrontRegardless()
     }
 
-    func hide() { panel?.orderOut(nil) }
+    func hide() { panel?.orderOut(nil); dragStart = nil }
+
+    private func screenArea() -> NSRect? {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+        return screen?.visibleFrame
+    }
+
+    private func dragged() {
+        guard let panel else { return }
+        let mouse = NSEvent.mouseLocation
+        if dragStart == nil { dragStart = (mouse, panel.frame.origin) }
+        guard let start = dragStart else { return }
+        panel.setFrameOrigin(NSPoint(x: start.origin.x + mouse.x - start.mouse.x, y: start.origin.y + mouse.y - start.mouse.y))
+    }
+
+    private func dropped() {
+        guard let panel, dragStart != nil else { return }
+        dragStart = nil
+        let screen = NSScreen.screens.first { $0.frame.intersects(panel.frame) } ?? NSScreen.main
+        if let area = screen?.visibleFrame {
+            PillPlace.save(middleBottom: NSPoint(x: panel.frame.midX, y: panel.frame.minY), in: area)
+        }
+    }
 }
 
 /// Joins the hold key, the pill, the dictation and the inserting.
@@ -357,6 +550,10 @@ final class MacController: ObservableObject {
     private var pillState: PillState?
     private var watchers: [Any] = []
     private var timer: Timer?
+    /// 0.5: the last text typed — for the space before the next one (same app, within a minute) and for Undo.
+    private var lastTyped: (app: String, at: Date)?
+    private var undoCount = 0
+    let live = LiveWords()
 
     init(dictation: Dictation, store: Store) {
         self.dictation = dictation
@@ -401,6 +598,8 @@ final class MacController: ObservableObject {
         case .hold(let down):
             perform(gesture.handle(down ? .down : .up, at: now))
         case .key(let code):
+            // 0.5: a key pressed after a dictation means the owner typed on — Undo would delete the wrong letters.
+            if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
             guard gesture.isListening else { return }
             perform(gesture.handle(code == 53 ? .escape : .otherKey, at: now))
         case .shift:
@@ -425,6 +624,7 @@ final class MacController: ObservableObject {
             case .lock:
                 dictation.locked = true
             case .cancel:
+                live.stop()
                 pendingStart?.cancel()
                 pendingStart = nil
                 dictation.cancel()
@@ -457,6 +657,10 @@ final class MacController: ObservableObject {
                     setPill(nil)
                 } else {
                     setPill(.listening)
+                    // 0.5: the last words heard show in the pill while you speak (a preview).
+                    let language = dictation.language.candidates.count == 1 ? dictation.language.candidates[0] : dictation.lastHeardLanguage
+                    live.onChange = { [weak self] in self?.redrawPill() }
+                    live.start(language: language, words: store.library.liveWords.map(\.text))
                 }
             } else if case .failed(let why) = dictation.phase {
                 note(why)
@@ -466,13 +670,22 @@ final class MacController: ObservableObject {
     }
 
     private func deliver() {
+        live.stop()
         guard dictation.isListening else { setPill(nil); return }
         setPill(.working)
         Task {
             let entry = await dictation.finish()
             if let entry {
-                // 0.3.2: the pill stays a few seconds with "Fix a word", so a wrong word is taught right away.
-                showFor(5, .done(Inserter.insert(entry.text) ? "Typed in" : "Copied — press ⌘V"))
+                // 0.5: a space first when this continues the last dictation into the same app.
+                let now = Date()
+                let space = Joiner.needsSpace(previousApp: lastTyped?.app, previousAt: lastTyped?.at, app: entry.app,
+                                              now: now, text: entry.text)
+                let text = (space ? " " : "") + entry.text
+                let typed = Inserter.insert(text)
+                lastTyped = typed ? (entry.app, now) : nil
+                undoCount = typed ? text.count : 0
+                // 0.3.2: the pill stays a few seconds with "Fix a word" (0.5: and Undo), so a slip is mended at once.
+                showFor(6, .done(typed ? "Typed in" : "Copied — press ⌘V"))
             } else if case .failed(let why) = dictation.phase {
                 note(why)
                 dictation.clearFailure()
@@ -490,6 +703,18 @@ final class MacController: ObservableObject {
         setPill(nil)
         panels.showFix(store: store)
     }
+
+    /// 0.5 Undo: deletes what was just typed; the text stays in History.
+    func undoLast() {
+        let count = undoCount
+        undoCount = 0
+        lastTyped = nil
+        setPill(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { Inserter.deleteBack(count) }
+    }
+
+    /// 0.5: the pill back in its standard place (Settings › Pill place › Put back).
+    func resetPillPlace() { PillPlace.reset() }
 
     func showAddWord() {
         panels.showAddWord(store: store)
@@ -528,7 +753,9 @@ final class MacController: ObservableObject {
         guard let pillState else { pill.hide(); return }
         pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
                            language: dictation.language.short, style: dictation.style.name,
+                           heard: live.tail, canUndo: undoCount > 0,
                            onFix: { [weak self] in self?.showFix() },
+                           onUndo: { [weak self] in self?.undoLast() },
                            onAllow: { [weak self] in
                                if case .missing(let permission) = self?.pillState { permission.ask() }
                                self?.setPill(nil)
