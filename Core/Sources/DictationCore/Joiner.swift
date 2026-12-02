@@ -36,4 +36,12 @@ public enum Joiner {
         guard let newest = lines.last else { return ("", "") }
         return (lines.count > 1 ? lines[lines.count - 2] : "", newest)
     }
+
+    /// 0.11: the index of the first word of the newest line (`twoLines`) among all the words — a word tapped in the
+    /// pill's top row opens the fix window with this index + its place in the line picked.
+    public static func newestLineStart(_ text: String, width: Int = 30) -> Int {
+        let all = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
+        let line = twoLines(text, width: width).newest.split(separator: " ").count
+        return max(all - line, 0)
+    }
 }

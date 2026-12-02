@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.10 — specification
+# AMS Dictation Companion 0.11 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -38,6 +38,11 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Before any words (0.10): top line "Listening…" (dim), bottom line the grey hint "⇧ style · ⌃ language".
 - Size (0.10): height about 42 pt (was 26 pt), rounded corners 14 pt. The other states (Writing…, Typed in + Undo / Fix a word, missing permission) are unchanged.
 - Guide (0.10): the pill part describes the two lines, the chips and the "Listening…" hint; signs "Two lines of words in the pill" (was "Grey words in the pill"), "Blue chip in the pill", "Purple chip in the pill"; What's new 0.10.
+- Tap a chip (0.11, Mac): the chips are enabled (`allowsHitTesting`) only when the state is listening AND the key is locked (double tap of the hold key); the panel itself takes clicks in every state since 0.5 (`PillWindow.show` ignores its `takesClicks` argument). Then a click on the style chip (accessibility id `pill.style`) switches to the next style, a click on the language chip (`pill.language`) to the next language: the same actions as the Shift and Control taps. When the key is only held (not locked) the chips do nothing; chips are tappable only when locked. Hover help: "Change the style" / "Change the language".
+- Hint (0.11): while listening and locked, before any words, the bottom line reads "tap a chip: style · language"; held (not locked) it stays "⇧ style · ⌃ language".
+- Tap a word (0.11, Mac): for the 6 seconds of the Typed in state (Undo + Fix a word) the pill has a top row with the newest line of what was typed (the last wrapped line, same wrapping as the live text). Each word is a tap target, accessibility id `pill.word.<index>`. The token index is the number of words before the newest line plus the word's position in that line, i.e. the index into the word list of the whole last dictation. A tap opens "Fix last dictation" with that token already picked (before: the window opened with nothing picked and you picked the word there).
+- Size (0.11): the Typed in pill with the word row is two rows with rounded corners 14 pt, like the listening pill. Undo (⌃⌥Z) and Fix a word (⌃⌥F) are unchanged.
+- Guide (0.11): the pill part lists tapping chips (locked only) and the word row; signs "Blue chip in the pill" and "Purple chip in the pill" say they are tappable only when locked, new sign "Word in the Typed in pill"; What's new 0.11. iPhone and iPad unchanged.
 - Undo and drag (0.5): see §0.5.
 
 ## 4. Dictate on iPhone and iPad

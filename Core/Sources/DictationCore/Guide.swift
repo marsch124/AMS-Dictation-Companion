@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.10"
+    public static let appVersion = "0.11"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -54,13 +54,16 @@ public enum Guide {
             "Settings › Dictating › Pill place has the button Put back, which returns it to the standard place.",
             "While you speak, two lines of live words show: the older line dim on top, the newest line bright below.",
             "New words roll in at the bottom line; the text is a quick preview and the finished text can differ.",
-            "Before you say anything, the top line says Listening… and the bottom line shows the hint \"⇧ style · ⌃ language\".",
+            "Before you say anything, the top line says Listening… and the bottom line shows the hint \"⇧ style · ⌃ language\" (locked: \"tap a chip: style · language\").",
             "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
             "On the left five thin coloured bars show the sound; on the right two small chips show the style (blue) and the language (purple: AUTO, EN, SV or DE).",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
+            "When locked on (Globe twice), tap the blue chip for the next style or the purple chip for the next language.",
+            "The chips answer a tap only when dictation is locked on; while you hold the key they do nothing.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
             "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
             "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
+            "Above it, the newest line you typed shows; tap a word there to fix it.",
             "Its button Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
             "Its button Fix a word opens the small window to correct a word.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
@@ -160,8 +163,9 @@ public enum Guide {
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
         Sign(mark: "Undo in the pill", meaning: "Removes the text just typed."),
         Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
-        Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite)."),
-        Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE)."),
+        Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite); tap it for the next style, only when the key is locked."),
+        Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE); tap it for the next language, only when the key is locked."),
+        Sign(mark: "Word in the Typed in pill", meaning: "Tap it to open Fix last dictation with that word picked."),
         Sign(mark: "Green tick in the pill", meaning: "The text is in."),
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
@@ -185,6 +189,15 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.11", date: "2 December 2026", items: [
+            "Mac, your ask: tap a chip. Before: the style and the language could only be changed with the keys Shift and Control. Now: when you have locked dictation on (Globe twice), tap the blue style chip (Polite) for the next style, the purple language chip (EN) for the next language, same as the keys.",
+            "While you hold the key (not locked) the chips do nothing, because you cannot click while holding. Hovering a chip says \"Change the style\" or \"Change the language\".",
+            "Locked and before any words, the bottom line now says \"tap a chip: style · language\". Before: \"⇧ style · ⌃ language\".",
+            "Mac, your ask: tap a word to fix it. Before: after a dictation you pressed Fix a word, then picked the wrong word in the window. Now: for 6 seconds after a dictation the pill has a top row with the newest line of what was typed; every word is a tap target, and a tap opens Fix last dictation with that word already picked.",
+            "The Typed in pill is now two rows with 14 pt corners, like the listening pill. Undo and Fix a word are unchanged.",
+            "How it works: the part The pill describes the chips and the tappable words. Signs: the blue and purple chip signs say tap, only when locked; new \"Word in the Typed in pill\".",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.10", date: "2 December 2026", items: [
             "Mac, your ask: two lines of live words in the pill. Before: one line with the language and the style in front (\"EN Polite\") and the last 7 words after them. Now: exactly two lines of live words; the older line is dim on top, the newest line is bright below, and new words roll in at the bottom.",
             "The language and the style moved out of the text line into two small chips stacked on the right: the style on top in blue (for example Polite), the language below in purple (for example EN). The old \"EN Polite words…\" row is gone.",

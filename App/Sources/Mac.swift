@@ -241,6 +241,18 @@ struct PillView: View {
     var onFix: () -> Void = {}
     var onUndo: () -> Void = {}
     var onAllow: () -> Void = {}
+    /// 0.11: tap a chip while the pill is locked on to change the style / language; tap a word after a dictation to fix it.
+    var onStyle: () -> Void = {}
+    var onLanguage: () -> Void = {}
+    var doneText: String = ""
+    var onWord: (Int) -> Void = { _ in }
+
+    /// Two-row pills (listening; done with the typed words on top) have the larger corners.
+    private var tall: Bool {
+        if state == .listening { return true }
+        if case .done = state { return !doneText.isEmpty }
+        return false
+    }
 
     var body: some View {
         // 0.4.5, his asks: nothing bold, no padding to speak of, lighter coloured waves.
@@ -259,19 +271,27 @@ struct PillView: View {
                     Text(heard.isEmpty ? "Listening…" : lines.older).font(.callout)
                         .foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.head)
                         .frame(height: 16, alignment: .leading)
-                    Text(heard.isEmpty ? "⇧ style · ⌃ language" : lines.newest).font(.callout)
+                    Text(heard.isEmpty ? (locked ? "tap a chip: style · language" : "⇧ style · ⌃ language") : lines.newest).font(.callout)
                         .foregroundStyle(heard.isEmpty ? .white.opacity(0.5) : .white).lineLimit(1).truncationMode(.head)
                         .frame(height: 16, alignment: .leading)
                         .accessibilityIdentifier("pill.heard")
                 }
                 .frame(width: 230, alignment: .leading)
                 VStack(spacing: 2) {
-                    Text(style).foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
-                        .frame(maxWidth: .infinity)
-                        .background(Color.blue.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
-                    Text(language).foregroundStyle(Color(red: 0.88, green: 0.70, blue: 0.98))
-                        .frame(maxWidth: .infinity)
-                        .background(Color.purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                    Button(action: onStyle) {
+                        Text(style).foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
+                            .frame(maxWidth: .infinity)
+                            .background(Color.blue.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain).allowsHitTesting(locked).help("Change the style")
+                    .accessibilityIdentifier("pill.style")
+                    Button(action: onLanguage) {
+                        Text(language).foregroundStyle(Color(red: 0.88, green: 0.70, blue: 0.98))
+                            .frame(maxWidth: .infinity)
+                            .background(Color.purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain).allowsHitTesting(locked).help("Change the language")
+                    .accessibilityIdentifier("pill.language")
                 }
                 .font(.caption)
                 .fixedSize()
@@ -281,27 +301,32 @@ struct PillView: View {
             case .note(let words):
                 Text(words).font(.callout).foregroundStyle(.white)
             case .done(let words):
-                Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
-                    .accessibilityHidden(true)
-                Text(words).font(.callout).foregroundStyle(.white)
-                if canUndo {
-                    Button(action: onUndo) {
-                        HStack(spacing: 4) {
-                            Label("Undo", systemImage: "arrow.uturn.backward")
-                            Text("⌃⌥Z").font(.caption).foregroundStyle(.black.opacity(0.55))
+                VStack(alignment: .leading, spacing: 3) {
+                    if !doneText.isEmpty { doneWords }
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
+                            .accessibilityHidden(true)
+                        Text(words).font(.callout).foregroundStyle(.white)
+                        if canUndo {
+                            Button(action: onUndo) {
+                                HStack(spacing: 4) {
+                                    Label("Undo", systemImage: "arrow.uturn.backward")
+                                    Text("⌃⌥Z").font(.caption).foregroundStyle(.black.opacity(0.55))
+                                }
+                            }
+                            .buttonStyle(PillButtonStyle())
+                            .accessibilityIdentifier("pill.undo")
                         }
+                        Button(action: onFix) {
+                            HStack(spacing: 4) {
+                                Label("Fix a word", systemImage: "character.cursor.ibeam")
+                                Text("⌃⌥F").font(.caption).foregroundStyle(.black.opacity(0.55))
+                            }
+                        }
+                        .buttonStyle(PillButtonStyle())
+                        .accessibilityIdentifier("pill.fix")
                     }
-                    .buttonStyle(PillButtonStyle())
-                    .accessibilityIdentifier("pill.undo")
                 }
-                Button(action: onFix) {
-                    HStack(spacing: 4) {
-                        Label("Fix a word", systemImage: "character.cursor.ibeam")
-                        Text("⌃⌥F").font(.caption).foregroundStyle(.black.opacity(0.55))
-                    }
-                }
-                .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("pill.fix")
             case .missing(let permission):
                 Circle().fill(.orange).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text("\(permission.title) is not allowed").font(.callout).foregroundStyle(.white)
@@ -313,13 +338,29 @@ struct PillView: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, state == .listening ? 5 : 0)
+        .padding(.vertical, tall ? 5 : 0)
         .frame(minHeight: 26)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: state == .listening ? 14 : 13))
-        .overlay(RoundedRectangle(cornerRadius: state == .listening ? 14 : 13).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: tall ? 14 : 13))
+        .overlay(RoundedRectangle(cornerRadius: tall ? 14 : 13).strokeBorder(.white.opacity(0.18), lineWidth: 1))
         .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pill")
+    }
+}
+
+extension PillView {
+    /// 0.11: after a dictation the newest line of what was typed, each word a tap target that opens "Fix last dictation" with it picked.
+    var doneWords: some View {
+        let line = WordLearning.tokens(Joiner.twoLines(doneText).newest)
+        let first = Joiner.newestLineStart(doneText)
+        return HStack(spacing: 4) {
+            ForEach(Array(line.enumerated()), id: \.offset) { offset, word in
+                Button(word) { onWord(first + offset) }
+                    .buttonStyle(.plain).font(.callout).foregroundStyle(.white.opacity(0.85))
+                    .help("Fix this word")
+                    .accessibilityIdentifier("pill.word.\(first + offset)")
+            }
+        }
     }
 }
 
@@ -730,9 +771,9 @@ final class MacController: ObservableObject {
 
     // MARK: Small windows (0.3.2: AppKit panels, so the pill can open them too)
 
-    func showFix() {
+    func showFix(pick: Int? = nil) {
         setPill(nil)
-        panels.showFix(store: store)
+        panels.showFix(store: store, pick: pick)
     }
 
     /// 0.5 Undo: deletes what was just typed; the text stays in History.
@@ -801,8 +842,12 @@ final class MacController: ObservableObject {
                            onAllow: { [weak self] in
                                if case .missing(let permission) = self?.pillState { permission.ask() }
                                self?.setPill(nil)
-                           }),
-                  takesClicks: pillState.takesClicks)
+                           },
+                           onStyle: { [weak self] in if let self { self.dictation.style = self.dictation.style.next } },
+                           onLanguage: { [weak self] in if let self { self.dictation.language = self.dictation.language.next } },
+                           doneText: { if case .done = pillState { return store.library.liveTexts.first?.text ?? "" } else { return "" } }(),
+                           onWord: { [weak self] index in self?.showFix(pick: index) }),
+                  takesClicks: pillState.takesClicks || (pillState == .listening && dictation.locked))
     }
 }
 

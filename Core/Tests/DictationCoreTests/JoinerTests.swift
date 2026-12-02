@@ -25,5 +25,7 @@ final class JoinerTests: XCTestCase {
         XCTAssertEqual(two.older, "please send me the report"); XCTAssertEqual(two.newest, "before driving to the meeting")
         let three = Joiner.twoLines("aaaa bbbb cccc dddd", width: 8)
         XCTAssertEqual(three.older, "cccc"); XCTAssertEqual(three.newest, "dddd")
+        XCTAssertEqual(Joiner.newestLineStart("please send me the report before driving to the meeting"), 5)
+        XCTAssertEqual(Joiner.newestLineStart("one two"), 0)
     }
 }

@@ -70,7 +70,8 @@ struct DictateScreen: View {
                 PillView(state: demoState, level: 0.7, locked: Launch.pillDemo == "locked",
                          language: dictation.language.short, style: Style.polite.name,
                          heard: Launch.pillDemo == "heard" ? "…vi ses på Brixtorp i morgon klockan åtta" : "",
-                         canUndo: Launch.pillDemo == "done")
+                         canUndo: Launch.pillDemo == "done",
+                         doneText: Launch.pillDemo == "done" ? "Thanks for the update, I will look at it tomorrow" : "")
             }
             .padding(.top, 4)
         }

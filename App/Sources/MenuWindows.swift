@@ -36,6 +36,8 @@ struct AddWordWindow: View {
 struct FixLastWindow: View {
     @EnvironmentObject private var store: Store
     var close: () -> Void
+    /// 0.11: a word tapped in the pill comes picked already.
+    var pick: Int? = nil
     var addWord: () -> Void = {}
     @State private var selected: Set<Int> = []
     @State private var right = ""
@@ -102,6 +104,7 @@ struct FixLastWindow: View {
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
+            if let pick, tokens.indices.contains(pick) { selected = [pick] }
             // Pictures: `-fixDemo` shows a word already picked and the right spelling typed (invented sample text).
             if Launch.args.contains("-fixDemo"), let index = tokens.firstIndex(where: { $0.hasPrefix("Sam") }) {
                 selected = [index]
@@ -228,9 +231,9 @@ final class SmallPanels: NSObject, NSWindowDelegate {
     private var panel: NSPanel?
     private var replacing = false
 
-    func showFix(store: Store) {
+    func showFix(store: Store, pick: Int? = nil) {
         show(title: "Fix last dictation") { close in
-            FixLastWindow(close: close, addWord: { [weak self] in self?.showAddWord(store: store) }).environmentObject(store)
+            FixLastWindow(close: close, pick: pick, addWord: { [weak self] in self?.showAddWord(store: store) }).environmentObject(store)
         }
     }
 
