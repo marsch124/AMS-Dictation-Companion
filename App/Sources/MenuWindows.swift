@@ -42,6 +42,7 @@ struct FixLastWindow: View {
     @FocusState private var typing: Bool
 
     private let colour = Part.words.colour
+    private static let tints: [Color] = [.blue, .purple, .pink, .green, .indigo]
     private var last: TextEntry? { store.library.liveTexts.first }
     private var tokens: [String] { WordLearning.tokens(last?.text ?? "") }
     private var misheard: String { WordLearning.misheard(tokens: tokens, selected: selected) }
@@ -51,37 +52,45 @@ struct FixLastWindow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                PartHeading(text: "Fix last dictation", colour: colour)
-                Spacer()
-                Button(action: addWord) { Label("Add a word", systemImage: "plus") }
-                    .buttonStyle(.borderless).foregroundStyle(colour)
-                    .accessibilityIdentifier("fixLast.addWord")
+            // 0.8: no second "Fix last dictation" (the window's title bar has it); the Add a word pill says what it is for.
+            HStack(spacing: 8) {
+                Button(action: addWord) {
+                    Label("Add a word", systemImage: "plus")
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.white)
+                .background(Color.blue, in: Capsule())
+                .accessibilityIdentifier("fixLast.addWord")
+                Text("For a word that is not in this text, such as a name: it goes straight into My words.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if last == nil {
                 Text("Nothing dictated yet.")
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("fixLast.nothing")
             } else {
-                Text("Click the words it got wrong.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("Or click the words it got wrong.")
+                    .font(.subheadline.weight(.medium)).foregroundStyle(colour)
                 WordFlow(spacing: 4) {
                     ForEach(Array(tokens.enumerated()), id: \.offset) { index, token in
                         Button(token) { toggle(index) }
-                            .buttonStyle(WordChipStyle(selected: selected.contains(index), colour: colour))
+                            .buttonStyle(WordChipStyle(selected: selected.contains(index), colour: colour, tint: Self.tints[index % Self.tints.count]))
                             .accessibilityIdentifier("fixLast.word.\(index)")
                     }
                 }
                 .accessibilityIdentifier("fixLast.words")
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Heard as").font(.caption).foregroundStyle(.secondary)
+                    Text("Heard as").font(.caption.weight(.medium)).foregroundStyle(.purple)
                     Text(misheard.isEmpty ? "—" : misheard)
                         .accessibilityIdentifier("fixLast.heard")
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Right spelling").font(.caption).foregroundStyle(.secondary)
+                    Text("Right spelling").font(.caption.weight(.medium)).foregroundStyle(.green)
                     TextField("How it should be written", text: $right)
                         .textFieldStyle(.roundedBorder)
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.green.opacity(0.6), lineWidth: 1))
                         .focused($typing)
                         .onSubmit { if canSave { save() } }
                         .accessibilityIdentifier("fixLast.right")
@@ -185,12 +194,14 @@ struct SpellNote: View {
 struct WordChipStyle: ButtonStyle {
     var selected: Bool
     var colour: Color
+    /// 0.8: an unpicked word has a light tint of its own (blue, purple, pink, green, indigo in turn) instead of grey.
+    var tint: Color? = nil
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body)
             .padding(.horizontal, 6).padding(.vertical, 3)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(selected ? colour : Color.secondary.opacity(configuration.isPressed ? 0.25 : 0.12),
+            .background(selected ? colour : (tint ?? Color.secondary).opacity(configuration.isPressed ? 0.35 : 0.18),
                         in: RoundedRectangle(cornerRadius: 6))
             .contentShape(RoundedRectangle(cornerRadius: 6))
     }

@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.7"
+    public static let appVersion = "0.8"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -104,7 +104,7 @@ public enum Guide {
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
         Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
-            "Press Fix a word in the pill, for 6 seconds after a dictation.",
+            "Press Fix a word in the pill, or the keys ⌃⌥F, for 6 seconds after a dictation. (Undo: ⌃⌥Z.)",
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
@@ -112,7 +112,7 @@ public enum Guide {
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The pill then says Saved to My words and the word, for 3 seconds.",
-            "The button + Add a word at the top right of the window opens Add word, for a word that is not in the dictation.",
+            "The blue pill + Add a word at the top opens Add word, for a word that is not in the dictation, such as a name.",
             "The text already written stays as it is; fix it there by hand once.",
             "Add word… in the same menu opens a small window for a new word without the big window.",
         ]),
@@ -181,6 +181,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.8", date: "2 December 2026", items: [
+            "Mac, your ask: keys for the pill. Before: during the 6 seconds after a dictation you had to move the mouse to Undo or Fix a word. Now: press Control + Option + Z for Undo, Control + Option + F for Fix a word. The keys are written on the two buttons. They work only while the buttons show.",
+            "Mac, your ask: the Add a word button is a pill with an explanation. Before: a small orange text at the top right with no explanation. Now: a blue pill \"+ Add a word\" at the top left with the line \"For a word that is not in this text, such as a name: it goes straight into My words.\"",
+            "Mac, your ask: no double title. Before: \"Fix last dictation\" stood twice, in the window's title bar and again inside it. Now: only in the title bar.",
+            "Mac, your ask: more colour in Fix last dictation. Before: every word grey, small labels grey. Now: each word has its own light colour (blue, purple, pink, green, indigo in turn); a picked word is still orange. \"Heard as\" is purple, \"Right spelling\" is green with a green frame.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.7", date: "2 December 2026", items: [
             "Mac, your ask: the pill confirms a saved word. Before: after Save in Fix last dictation or Add word the window just closed, and you could not tell it had worked. Now: the pill shows \"Saved to My words: <word>\" for 3 seconds.",
             "Mac, your ask: an Add a word button inside Fix last dictation. Before: a word that was not in the dictation needed the menu bar menu (Add word…). Now: a small button + Add a word sits at the top right of the Fix window (also when nothing is dictated yet). It swaps the Fix window for the Add word window.",
