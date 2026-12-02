@@ -21,4 +21,19 @@ public enum Joiner {
         guard all.count > words else { return all.joined(separator: " ") }
         return "…" + all.suffix(words).joined(separator: " ")
     }
+
+    /// 0.10: the live words as two lines for the pill — the words wrap at `width` letters, only the last two lines
+    /// show: `older` (dim, may be empty) above `newest` (bright, where the new words roll in).
+    public static func twoLines(_ text: String, width: Int = 30) -> (older: String, newest: String) {
+        var lines: [String] = []
+        var current = ""
+        for word in text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }) {
+            if current.isEmpty { current = String(word) }
+            else if current.count + 1 + word.count <= width { current += " " + word }
+            else { lines.append(current); current = String(word) }
+        }
+        if !current.isEmpty { lines.append(current) }
+        guard let newest = lines.last else { return ("", "") }
+        return (lines.count > 1 ? lines[lines.count - 2] : "", newest)
+    }
 }

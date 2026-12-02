@@ -251,16 +251,30 @@ struct PillView: View {
                     Image(systemName: "lock").font(.caption).foregroundStyle(.white)
                         .accessibilityLabel("Locked on")
                 }
+                // 0.10, his pick 4: two lines of live words (older dim above, newest bright below, fixed width),
+                // and the style (blue) over the language (purple) as two small chips on the right.
+                let lines = Joiner.twoLines(heard)
                 LevelBars(level: level)
-                Text(language).font(.caption).foregroundStyle(.white.opacity(0.75))
-                Text(style).font(.callout).foregroundStyle(.white)
-                if heard.isEmpty {
-                    Text("⇧ style · ⌃ language").font(.caption).foregroundStyle(.white.opacity(0.6))
-                } else {
-                    Text(heard).font(.callout).foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1).truncationMode(.head).frame(maxWidth: 320, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(heard.isEmpty ? "Listening…" : lines.older).font(.callout)
+                        .foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.head)
+                        .frame(height: 16, alignment: .leading)
+                    Text(heard.isEmpty ? "⇧ style · ⌃ language" : lines.newest).font(.callout)
+                        .foregroundStyle(heard.isEmpty ? .white.opacity(0.5) : .white).lineLimit(1).truncationMode(.head)
+                        .frame(height: 16, alignment: .leading)
                         .accessibilityIdentifier("pill.heard")
                 }
+                .frame(width: 230, alignment: .leading)
+                VStack(spacing: 2) {
+                    Text(style).foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
+                        .frame(maxWidth: .infinity)
+                        .background(Color.blue.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                    Text(language).foregroundStyle(Color(red: 0.88, green: 0.70, blue: 0.98))
+                        .frame(maxWidth: .infinity)
+                        .background(Color.purple.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                }
+                .font(.caption)
+                .fixedSize()
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
                 Text("Writing…").font(.callout).foregroundStyle(.white)
@@ -299,9 +313,10 @@ struct PillView: View {
             }
         }
         .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(Color(white: 0.11), in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .padding(.vertical, state == .listening ? 5 : 0)
+        .frame(minHeight: 26)
+        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: state == .listening ? 14 : 13))
+        .overlay(RoundedRectangle(cornerRadius: state == .listening ? 14 : 13).strokeBorder(.white.opacity(0.18), lineWidth: 1))
         .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pill")
@@ -429,7 +444,7 @@ final class LiveWords {
                     let shown = isFinal ? done : done + part
                     await MainActor.run {
                         guard let self else { return }
-                        self.tail = Joiner.tail(shown)
+                        self.tail = shown
                         self.onChange?()
                     }
                 }

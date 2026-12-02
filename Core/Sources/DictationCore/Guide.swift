@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.9"
+    public static let appVersion = "0.10"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -52,9 +52,11 @@ public enum Guide {
             "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
             "Drag the pill with the mouse to any place; it stays there next time.",
             "Settings › Dictating › Pill place has the button Put back, which returns it to the standard place.",
-            "While you speak, the last 7 words it hears show in grey after the style, as a quick preview; the finished text can differ.",
+            "While you speak, two lines of live words show: the older line dim on top, the newest line bright below.",
+            "New words roll in at the bottom line; the text is a quick preview and the finished text can differ.",
+            "Before you say anything, the top line says Listening… and the bottom line shows the hint \"⇧ style · ⌃ language\".",
             "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
-            "It shows the sound, the language (AUTO, EN, SV or DE) and the style.",
+            "On the left five thin coloured bars show the sound; on the right two small chips show the style (blue) and the language (purple: AUTO, EN, SV or DE).",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
             "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
@@ -157,7 +159,9 @@ public enum Guide {
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
         Sign(mark: "Undo in the pill", meaning: "Removes the text just typed."),
-        Sign(mark: "Grey words in the pill", meaning: "What the app hears right now; a quick preview, the finished text can differ."),
+        Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
+        Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite)."),
+        Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE)."),
         Sign(mark: "Green tick in the pill", meaning: "The text is in."),
         Sign(mark: "Green tick on a Settings row", meaning: "Ready: the permission is given, the language or Whisper can listen."),
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
@@ -181,6 +185,15 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.10", date: "2 December 2026", items: [
+            "Mac, your ask: two lines of live words in the pill. Before: one line with the language and the style in front (\"EN Polite\") and the last 7 words after them. Now: exactly two lines of live words; the older line is dim on top, the newest line is bright below, and new words roll in at the bottom.",
+            "The language and the style moved out of the text line into two small chips stacked on the right: the style on top in blue (for example Polite), the language below in purple (for example EN). The old \"EN Polite words…\" row is gone.",
+            "The pill is now: five thin coloured sound bars on the left, then the two lines of words (a fixed width, so it does not jitter), then the two chips.",
+            "Before you say anything: the top line says \"Listening…\" (dim) and the bottom line shows the grey hint \"⇧ style · ⌃ language\".",
+            "The other pill states are unchanged: Writing…, Typed in with Undo and Fix a word, and the missing-permission note.",
+            "How it works: the part The pill describes the two lines and the chips. Signs: \"Grey words in the pill\" is now \"Two lines of words in the pill\", plus new \"Blue chip in the pill\" (the style) and \"Purple chip in the pill\" (the language).",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.9", date: "2 December 2026", items: [
             "Mac, your question \"isn't Add a word the same as Save?\": yes, so the blue + Add a word pill is gone from Fix last dictation (0.8 had it). Before: Save only worked when you had picked a wrong word. Now: Save also works with no word picked, when you have typed a spelling in Right spelling; the word is added to My words with nothing under Heard as.",
             "\"Heard as\" says \"nothing picked: a new word\" until you pick a word. The window also opens when nothing has been dictated yet, so a word can be added from it.",

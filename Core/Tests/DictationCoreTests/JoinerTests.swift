@@ -16,4 +16,14 @@ final class JoinerTests: XCTestCase {
         XCTAssertEqual(Joiner.tail("one two three four five six seven eight nine", words: 3), "…seven eight nine")
         XCTAssertEqual(Joiner.tail("  "), "")
     }
+
+    func testTwoLinesShowsTheLastTwo() {
+        XCTAssertEqual(Joiner.twoLines("").newest, "")
+        let one = Joiner.twoLines("please send me the report")
+        XCTAssertEqual(one.older, ""); XCTAssertEqual(one.newest, "please send me the report")
+        let two = Joiner.twoLines("please send me the report before driving to the meeting")
+        XCTAssertEqual(two.older, "please send me the report"); XCTAssertEqual(two.newest, "before driving to the meeting")
+        let three = Joiner.twoLines("aaaa bbbb cccc dddd", width: 8)
+        XCTAssertEqual(three.older, "cccc"); XCTAssertEqual(three.newest, "dddd")
+    }
 }

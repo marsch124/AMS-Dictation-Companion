@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.9 — specification
+# AMS Dictation Companion 0.10 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -26,13 +26,18 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 
 ## 3. The pill
 - A small dark pill at the bottom of the screen, shown while listening.
-- It shows the sound (moving bars), the language (AUTO, EN, SV, DE) and the style, and the words "⇧ style · ⌃ language".
+- It shows the sound (moving bars), the live words, the style and the language (AUTO, EN, SV, DE). Layout since 0.10: see "Pill with two lines (0.10)" below.
 - A lock mark in the pill means the key is locked on.
 - When the text went to the clipboard, the pill says "Copied — press ⌘V".
 - After every dictation (0.3.2) the pill stays 6 seconds with a green tick, "Typed in" (0.4.2; was "Pasted") (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
 - Missing permission (0.3.2): about 2 seconds after the start the pill shows for 12 seconds an orange dot, "<Input Monitoring / Microphone / Accessibility> is not allowed" and a button "Allow" that opens the right page of System Settings.
 - The pill takes clicks where it is drawn (0.5; the panel is only as big as the pill). Before 0.5 it let clicks through except while it showed a button.
-- Live words (0.5): while speaking, the last 7 heard words show in grey after the style (§0.5).
+- Live words (0.5): while speaking, the last 7 heard words show in grey after the style (§0.5). Replaced in 0.10 by two lines (below).
+- Pill with two lines (0.10), left to right: (1) five thin coloured sound bars (`LevelBars`, unchanged); (2) a text block of exactly two lines of live words, fixed width so the pill does not jitter; (3) a stack of two small chips on the right: blue chip on top = the style (for example "Polite"), purple chip below = the language (for example "EN"). The old single row "EN Polite words…" is gone.
+- Two-line wrap (0.10): the live text is wrapped at about 30 characters per line and only the last two lines are shown. The older line is on top, dim; the newest line is below, bright. New words roll in at the bottom: when the newest line is full, it moves up to become the older line.
+- Before any words (0.10): top line "Listening…" (dim), bottom line the grey hint "⇧ style · ⌃ language".
+- Size (0.10): height about 42 pt (was 26 pt), rounded corners 14 pt. The other states (Writing…, Typed in + Undo / Fix a word, missing permission) are unchanged.
+- Guide (0.10): the pill part describes the two lines, the chips and the "Listening…" hint; signs "Two lines of words in the pill" (was "Grey words in the pill"), "Blue chip in the pill", "Purple chip in the pill"; What's new 0.10.
 - Undo and drag (0.5): see §0.5.
 
 ## 4. Dictate on iPhone and iPad
@@ -112,7 +117,9 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Pill with moving bars | Listening |
 | Green tick in the pill | The text is in |
 | Undo in the pill | Removes the text just typed |
-| Grey words in the pill | What it hears right now (a preview) |
+| Two lines of words in the pill | What it hears right now (a preview); dim top line = older words, bright bottom line = newest |
+| Blue chip in the pill | The style |
+| Purple chip in the pill | The language |
 | Lock mark in the pill | Locked on |
 | Orange dot on a Settings permission row or in the pill | Permission missing |
 | Green tick on a Settings permission row | Permission given |
