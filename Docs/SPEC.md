@@ -29,7 +29,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - It shows the sound (moving bars), the language (AUTO, EN, SV, DE) and the style, and the words "⇧ style · ⌃ language".
 - A lock mark in the pill means the key is locked on.
 - When the text went to the clipboard, the pill says "Copied — press ⌘V".
-- After every dictation (0.3.2) the pill stays 5 seconds with a green tick, "Typed in" (0.4.2; was "Pasted") (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
+- After every dictation (0.3.2) the pill stays 6 seconds with a green tick, "Typed in" (0.4.2; was "Pasted") (or "Copied — press ⌘V") and a button "Fix a word", which opens the Fix last dictation window (§7).
 - Missing permission (0.3.2): about 2 seconds after the start the pill shows for 12 seconds an orange dot, "<Input Monitoring / Microphone / Accessibility> is not allowed" and a button "Allow" that opens the right page of System Settings.
 - The pill takes clicks where it is drawn (0.5; the panel is only as big as the pill). Before 0.5 it let clicks through except while it showed a button.
 - Live words (0.5): while speaking, the last 7 heard words show in grey after the style (§0.5).

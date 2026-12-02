@@ -58,7 +58,7 @@ public enum Guide {
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked.",
             "The text is typed in where your cursor is; your clipboard is never touched.",
             "Only if the app may not type (Accessibility off), the text goes to the clipboard and the pill says \"Copied — press ⌘V\".",
-            "After each dictation the pill stays 5 seconds with a green tick and \"Typed in\".",
+            "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
             "Its button Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
             "Its button Fix a word opens the small window to correct a word.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
@@ -104,7 +104,7 @@ public enum Guide {
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
         Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
-            "Press Fix a word in the pill, for 5 seconds after a dictation.",
+            "Press Fix a word in the pill, for 6 seconds after a dictation.",
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
