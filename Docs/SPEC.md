@@ -1,4 +1,4 @@
-# AMS Dictation Companion 0.5 — specification
+# AMS Dictation Companion 0.6 — specification
 
 Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPhone, iPad, Mac). Core package `DictationCore`.
 
@@ -76,7 +76,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Footnote on the page: "The listening learns these words from your next dictation on."
 - Mac, two quick ways from the menu bar menu (0.3), each a small floating window, no big window needed:
   - "Add word…": fields "Word" and "Heard as (optional)"; Cancel and Save (Escape is Cancel, Return is Save).
-  - "Fix last dictation…" (also from the pill button "Fix a word", 0.3.2): shows the last dictated text, each word a button; click the wrong word (and a neighbour when one word was written as two); box "Right spelling"; Save adds the right spelling to My words with the wrong one under "Heard as", or adds the wrong one to the "Heard as" of a word already in My words. Greyed out until something has been dictated; "Nothing dictated yet." if there is nothing.
+  - "Fix last dictation…" (also from the pill button "Fix a word", 0.3.2): shows the last dictated text, each word a button; click the wrong word (and a neighbour when one word was written as two); box "Right spelling"; Save adds the right spelling to My words with the wrong one under "Heard as", or adds the wrong one to the "Heard as" of a word already in My words. Spelling check (0.6): under the box, `SpellNote` asks `NSSpellChecker` (language of the dictation: en/sv/de, else the Mac's) about each typed word; all known → green tick "In the dictionary"; otherwise orange "Not in the dictionary — check the spelling" and up to 4 `guesses` as buttons ("Did you mean"), a tap replaces the text. Advice only: Save is never blocked. Greyed out until something has been dictated; "Nothing dictated yet." if there is nothing.
 
 ## 8. Short phrases
 - Say a short name (for example "my address") and get the long text.
@@ -123,6 +123,8 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 | Green tick by Whisper (Settings) | Whisper is ready |
 | Tick by a language in the menu bar menu | The chosen language |
 | Word with a coloured background in Fix last dictation | The words that were heard wrong |
+| Green tick under Right spelling | The Mac's dictionary knows this spelling |
+| Orange mark under Right spelling | The dictionary does not know it; check it or tap a suggestion |
 
 ## Not in 0.2
 - A keyboard for iPhone and iPad: later.

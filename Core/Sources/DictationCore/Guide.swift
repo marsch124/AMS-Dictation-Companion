@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.5"
+    public static let appVersion = "0.6"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -109,6 +109,7 @@ public enum Guide {
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
             "Type the right spelling in the box Right spelling and press Save.",
+            "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The text already written stays as it is; fix it there by hand once.",
             "Add word… in the same menu opens a small window for a new word without the big window.",
@@ -160,6 +161,8 @@ public enum Guide {
         Sign(mark: "EN, SV or DE on a text", meaning: "The language you dictated it in."),
         Sign(mark: "Tick by a language in the menu bar", meaning: "The language that is chosen now."),
         Sign(mark: "Word with a coloured background in Fix last dictation", meaning: "The words that were heard wrong."),
+        Sign(mark: "Green tick under Right spelling", meaning: "The Mac's dictionary knows this spelling."),
+        Sign(mark: "Orange mark under Right spelling", meaning: "The dictionary does not know it; check it or tap a suggestion."),
         Sign(mark: "Blue microphone on the keyboard", meaning: "Tap to dictate in AMS Dictation."),
         Sign(mark: "Green tick \"Ready — go back\"", meaning: "The text waits for the keyboard."),
         Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
@@ -176,6 +179,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.6", date: "2 December 2026", items: [
+            "Mac, your ask: a dictionary in Fix last dictation. Before: you typed the right spelling and had no way to check it (\"methology\" was accepted as typed). Now: under Right spelling the Mac's own dictionary checks it as you type.",
+            "A word it knows shows a green tick and \"In the dictionary\". A word it does not know shows an orange mark, \"Not in the dictionary — check the spelling\", and up to 4 spellings under Did you mean; tap one and it replaces your text.",
+            "The dictionary follows the language of the dictation (English, Swedish or German). With several words, each is checked.",
+            "A name the dictionary does not know (like a surname) can still be saved; the check only advises.",
+            "Signs: new \"Green tick under Right spelling\" and \"Orange mark under Right spelling\".",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.5", date: "2 December 2026", items: [
             "Mac, your ask: a space between dictations. Before: dictating again into the same app ran the texts together (\"…nowOkay\"). Now: when you dictate again into the same app within a minute, a space is typed first. Not when the new text starts with . , ; : ! ? ) … » \" ' or ’.",
             "Mac, your ask: Undo in the pill. Before: after a dictation the pill showed \"Typed in\" and the button Fix a word only. Now: it shows \"Typed in\", then two buttons, Undo and Fix a word.",

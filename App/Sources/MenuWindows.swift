@@ -68,6 +68,7 @@ struct FixLastWindow: View {
                         .focused($typing)
                         .onSubmit { if canSave { save() } }
                         .accessibilityIdentifier("fixLast.right")
+                    SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
                     Text("It goes into My words, and the mistake is fixed from your next dictation on.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -106,6 +107,59 @@ struct FixLastWindow: View {
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
         store.save(word)
         close()
+    }
+}
+
+/// The dictionary check under "Right spelling" (0.6): the Mac's own dictionary says whether the typed word is
+/// spelled right, and offers up to four spellings to tap. A name the dictionary does not know can still be saved.
+struct SpellNote: View {
+    var text: String
+    var language: String
+    var pick: (String) -> Void
+
+    private var result: (unknown: [String], guesses: [String])? {
+        let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !word.isEmpty else { return nil }
+        let checker = NSSpellChecker.shared
+        let lang = checker.availableLanguages.first { $0.hasPrefix(String(language.prefix(2))) } ?? language
+        var unknown: [String] = [], guesses: [String] = []
+        let ns = word as NSString
+        for part in word.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
+            let r = checker.checkSpelling(of: part, startingAt: 0, language: lang, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil)
+            if r.location != NSNotFound {
+                unknown.append(part)
+                let found = checker.guesses(forWordRange: NSRange(location: 0, length: (part as NSString).length), in: part, language: lang, inSpellDocumentWithTag: 0) ?? []
+                guesses += found.prefix(4)
+            }
+        }
+        _ = ns
+        return (unknown, Array(guesses.prefix(4)))
+    }
+
+    var body: some View {
+        if let result {
+            if result.unknown.isEmpty {
+                Label("In the dictionary", systemImage: "checkmark.circle")
+                    .font(.caption).foregroundStyle(.green)
+                    .accessibilityIdentifier("fixLast.spell.ok")
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("Not in the dictionary — check the spelling", systemImage: "questionmark.circle")
+                        .font(.caption).foregroundStyle(.orange)
+                        .accessibilityIdentifier("fixLast.spell.unknown")
+                    if !result.guesses.isEmpty {
+                        HStack(spacing: 4) {
+                            Text("Did you mean").font(.caption).foregroundStyle(.secondary)
+                            ForEach(result.guesses, id: \.self) { guess in
+                                Button(guess) { pick(guess) }
+                                    .buttonStyle(WordChipStyle(selected: false, colour: Part.words.colour))
+                                    .accessibilityIdentifier("fixLast.spell.guess")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
