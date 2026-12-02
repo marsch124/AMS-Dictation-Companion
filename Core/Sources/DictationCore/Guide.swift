@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.6"
+    public static let appVersion = "0.7"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -111,6 +111,8 @@ public enum Guide {
             "Type the right spelling in the box Right spelling and press Save.",
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
+            "The pill then says Saved to My words and the word, for 3 seconds.",
+            "The button + Add a word at the top right of the window opens Add word, for a word that is not in the dictation.",
             "The text already written stays as it is; fix it there by hand once.",
             "Add word… in the same menu opens a small window for a new word without the big window.",
         ]),
@@ -179,6 +181,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.7", date: "2 December 2026", items: [
+            "Mac, your ask: the pill confirms a saved word. Before: after Save in Fix last dictation or Add word the window just closed, and you could not tell it had worked. Now: the pill shows \"Saved to My words: <word>\" for 3 seconds.",
+            "Mac, your ask: an Add a word button inside Fix last dictation. Before: a word that was not in the dictation needed the menu bar menu (Add word…). Now: a small button + Add a word sits at the top right of the Fix window (also when nothing is dictated yet). It swaps the Fix window for the Add word window.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.6", date: "2 December 2026", items: [
             "Mac, your ask: a dictionary in Fix last dictation. Before: you typed the right spelling and had no way to check it (\"methology\" was accepted as typed). Now: under Right spelling the Mac's own dictionary checks it as you type.",
             "A word it knows shows a green tick and \"In the dictionary\". A word it does not know shows an orange mark, \"Not in the dictionary — check the spelling\", and up to 4 spellings under Did you mean; tap one and it replaces your text.",

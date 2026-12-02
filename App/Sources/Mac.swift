@@ -577,6 +577,7 @@ final class MacController: ObservableObject {
                 self.permissionsChecked = Date()
             }
         }
+        announceSavedWords()
         // The pill follows the dictation.
         watchers.append(dictation.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.redrawPill() }
@@ -735,6 +736,17 @@ final class MacController: ObservableObject {
     private func sayMissingPermission() {
         guard let missing = Permission.allCases.first(where: { !$0.isGiven }) else { return }
         showFor(12, .missing(missing))
+    }
+
+    /// 0.7: after a word is saved in a small window the pill says "Saved to My words" for 3 seconds.
+    private func announceSavedWords() {
+        let token = NotificationCenter.default.addObserver(forName: .wordSavedFromPanel, object: nil, queue: .main) { [weak self] note in
+            let word = (note.object as? String) ?? ""
+            MainActor.assumeIsolated {
+                self?.showFor(3, .note(word.isEmpty ? "Saved to My words" : "Saved to My words: \(word)"))
+            }
+        }
+        watchers.append(token)
     }
 
     private func note(_ words: String) {

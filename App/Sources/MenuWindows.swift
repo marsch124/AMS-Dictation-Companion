@@ -7,6 +7,11 @@ import DictationCore
 // have to open the big window to teach the app a word. Since 0.3.2 they are AppKit panels (`SmallPanels`), so the
 // pill's "Fix a word" button can open them too — the menu-bar icon may be hidden behind the notch.
 
+extension Notification.Name {
+    /// 0.7: a word was saved in one of the small windows; the pill says so.
+    static let wordSavedFromPanel = Notification.Name("amsWordSavedFromPanel")
+}
+
 /// "Add word…": the same editor as on the My words page, in its own small window.
 struct AddWordWindow: View {
     @EnvironmentObject private var store: Store
@@ -14,7 +19,12 @@ struct AddWordWindow: View {
     var close: () -> Void
 
     var body: some View {
-        WordEditor(word: word, sheetHeight: 250, onClose: close)
+        WordEditor(word: word, sheetHeight: 250, onClose: {
+            if let saved = store.library.liveWords.first(where: { $0.id == word.id }) {
+                NotificationCenter.default.post(name: .wordSavedFromPanel, object: saved.text)
+            }
+            close()
+        })
             .environmentObject(store)
             .frame(width: 440, height: 250)
             .accessibilityIdentifier("addWordWindow")
@@ -26,6 +36,7 @@ struct AddWordWindow: View {
 struct FixLastWindow: View {
     @EnvironmentObject private var store: Store
     var close: () -> Void
+    var addWord: () -> Void = {}
     @State private var selected: Set<Int> = []
     @State private var right = ""
     @FocusState private var typing: Bool
@@ -40,7 +51,13 @@ struct FixLastWindow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PartHeading(text: "Fix last dictation", colour: colour)
+            HStack {
+                PartHeading(text: "Fix last dictation", colour: colour)
+                Spacer()
+                Button(action: addWord) { Label("Add a word", systemImage: "plus") }
+                    .buttonStyle(.borderless).foregroundStyle(colour)
+                    .accessibilityIdentifier("fixLast.addWord")
+            }
             if last == nil {
                 Text("Nothing dictated yet.")
                     .foregroundStyle(.secondary)
@@ -106,6 +123,7 @@ struct FixLastWindow: View {
     private func save() {
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
         store.save(word)
+        NotificationCenter.default.post(name: .wordSavedFromPanel, object: word.text)
         close()
     }
 }
@@ -210,9 +228,12 @@ struct WordFlow: Layout {
 @MainActor
 final class SmallPanels: NSObject, NSWindowDelegate {
     private var panel: NSPanel?
+    private var replacing = false
 
     func showFix(store: Store) {
-        show(title: "Fix last dictation") { close in FixLastWindow(close: close).environmentObject(store) }
+        show(title: "Fix last dictation") { close in
+            FixLastWindow(close: close, addWord: { [weak self] in self?.showAddWord(store: store) }).environmentObject(store)
+        }
     }
 
     func showAddWord(store: Store) {
@@ -220,7 +241,9 @@ final class SmallPanels: NSObject, NSWindowDelegate {
     }
 
     private func show<Content: View>(title: String, _ content: (@escaping () -> Void) -> Content) {
+        replacing = true
         panel?.close()
+        replacing = false
         let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         panel.title = title
         panel.level = .floating
@@ -248,7 +271,7 @@ final class SmallPanels: NSObject, NSWindowDelegate {
         panel = nil
         // Back to the app you were writing in, unless the big window is open.
         let visible = NSApplication.shared.windows.contains { $0.isVisible && $0.frame.width > 600 && !($0 is NSPanel) }
-        if !visible { NSApplication.shared.hide(nil) }
+        if !visible && !replacing { NSApplication.shared.hide(nil) }
     }
 }
 #endif
