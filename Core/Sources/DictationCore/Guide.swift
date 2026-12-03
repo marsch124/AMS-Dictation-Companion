@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15.3"
+    public static let appVersion = "0.15.4"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.15.4", date: "3 December 2026", items: [
+            "Mac, bug you found: in Fix last dictation, Enter (or Save) saved the word to My words but did not change the word in the text you had typed. Cause: opening Fix with the keys ⌃⌥F counted as \"you typed on\", so the app gave up on mending the text. Before: Save never changed the typed text after ⌃⌥F. Now: the pill's keys ⌃⌥F and ⌃⌥Z no longer count, so Save (and Enter) replaces the word in the text you typed, as long as you have not typed anything else after the dictation.",
+            "Fix last dictation now says it plainly when the typed text cannot be changed any more (you typed on, or dictated again): \"The text you typed stays as it is …\". Before, it only silently saved to My words.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15.3", date: "3 December 2026", items: [
             "Mac, bug you found: sometimes \"Writing…\" stayed very long, although you had seen your words in the pill. Cause: my fix in 0.15.2 waited for the second listening for up to 10 seconds plus the length of your speech before using the pill's words. Before: up to 10 s + length. Now: when the pill already showed words, the app waits at most 2.5 s (plus a third of the length) and then types the pill's words. When the pill showed nothing, the long wait stays, so a quiet recording is still given its chance.",
             "Nothing changes on iPhone and iPad.",

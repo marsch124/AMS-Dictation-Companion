@@ -184,6 +184,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - Limits: 10 s plus the recording length per listener, 5 s for `Tidier.rewrite`. When one passes, the app goes on with what it has or says "Nothing heard".
 - 0.15.2: `Dictation.finish(liveText:)` — when the file listener gives nothing or is not sure, the live words from the pill (`LiveWords.tail`, captured before `live.stop()`) are used (confidence 0.5, language = the only chosen one, else the last heard). "Nothing heard" then means the pill showed no words either.
 - 0.15.3: with pill words present the file listener gets only 2.5 s + length/3 (Whisper at most 3 s), then the live words are used. Before, the wait was 10 s + length, which showed as a long "Writing…".
+- 0.15.4: the pill keys ⌃⌥Z / ⌃⌥F no longer clear `fixableCount` / `undoCount` in `handle(.key)` (they fired as plain keys before the combo), so Save in Fix mends the typed text after opening it by key. Fix window explains when it cannot mend.
 - `LanguagePick.leastSure` is now 0.7 (was 0.6): noise alone was heard as "you" by one listener at 0.63.
 
 ## 0.1.4 (1 December 2026)

@@ -703,8 +703,13 @@ final class MacController: ObservableObject {
             perform(gesture.handle(down ? .down : .up, at: now))
         case .key(let code):
             // 0.5: a key pressed after a dictation means the owner typed on — Undo would delete the wrong letters.
-            if !NSApp.isActive, !gesture.isListening { fixableCount = 0 }
-            if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
+            // 0.15.4: the pill's own keys (⌃⌥Z, ⌃⌥F) are not "typing on": before, opening Fix with ⌃⌥F wiped what Save needs to mend the text.
+            let flags = NSEvent.modifierFlags
+            let pillKey: Bool = { if case .done = pillState { return flags.contains(.control) && flags.contains(.option) && (code == 6 || code == 3) } else { return false } }()
+            if !pillKey {
+                if !NSApp.isActive, !gesture.isListening { fixableCount = 0 }
+                if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
+            }
             guard gesture.isListening else { return }
             perform(gesture.handle(code == 53 ? .escape : .otherKey, at: now))
         case .combo(let code):
