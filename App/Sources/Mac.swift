@@ -326,21 +326,21 @@ struct PillView: View {
                         Button(action: onUndo) {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.uturn.backward")
-                                Text("⌃⌥Z").foregroundStyle(.black.opacity(0.55))
+                                Text("⌃⌥Z").foregroundStyle(.white.opacity(0.55))
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(PillButtonStyle()).help("Undo (⌃⌥Z)")
+                        .buttonStyle(PillFrameStyle()).help("Undo (⌃⌥Z)")
                         .accessibilityLabel("Undo").accessibilityIdentifier("pill.undo")
                     }
                     Button(action: onFix) {
                         HStack(spacing: 4) {
                             Image(systemName: "pencil")
-                            Text("⌃⌥F").foregroundStyle(.black.opacity(0.55))
+                            Text("⌃⌥F").foregroundStyle(.white.opacity(0.55))
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PillButtonStyle()).help("Fix a word (⌃⌥F)")
+                    .buttonStyle(PillFrameStyle()).help("Fix a word (⌃⌥F)")
                     .accessibilityLabel("Fix a word").accessibilityIdentifier("pill.fix")
                 }
                 .font(.caption)
@@ -390,6 +390,19 @@ struct PillButtonStyle: ButtonStyle {
             .foregroundStyle(.black)
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(.white.opacity(configuration.isPressed ? 0.7 : 0.92), in: Capsule())
+            .contentShape(Capsule())
+    }
+}
+
+/// 0.15.1: quiet buttons on the pill (Undo, Fix): small, no fill, only a thin frame.
+struct PillFrameStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.85))
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(.white.opacity(configuration.isPressed ? 0.15 : 0), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
             .contentShape(Capsule())
     }
 }

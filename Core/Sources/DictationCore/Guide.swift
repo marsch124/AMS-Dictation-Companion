@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15"
+    public static let appVersion = "0.15.1"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.15.1", date: "3 December 2026", items: [
+            "Mac, your ask: quieter buttons in the pill. Before (0.15): Undo and Fix were white filled capsules with black writing. Now: smaller writing, no fill, only a thin white frame on each, so they are less intrusive. Their icons and keys (⌃⌥Z, ⌃⌥F) are the same.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15", date: "3 December 2026", items: [
             "Mac, your ask: the pill after a dictation shows everything again. Before (0.14): one line of words, a green tick with \"Typed in\", and only Undo with its keys ⌃⌥Z; the text was easy to cut off and the Fix keys ⌃⌥F were not shown. Now: the same two lines of text as while you speak (older line dim above, newest line below, words still tappable to fix), the green tick on the left, and two small buttons on the right with only an icon and their keys: the back arrow ⌃⌥Z for Undo, the pencil ⌃⌥F for Fix a word.",
             "Mac, bug you found: the blue style chip and the purple language chip did nothing while you were dictating. Before: they answered only when dictation was locked on (Globe twice). Now: they answer all the time, also while you hold the key. Click the blue chip for the next style, click the purple chip for a menu with EN, SV, DE. The keys ⇧ (style) and ⌃ (language) still work. The hint in the pill now says \"click or press: ⇧ style · ⌃ language\".",
