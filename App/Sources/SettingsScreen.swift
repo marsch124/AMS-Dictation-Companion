@@ -62,6 +62,9 @@ struct SettingsScreen: View {
                 #endif
             }
 
+            #if os(macOS)
+            PillShortcutsSection()
+            #endif
             Section("Languages on this device") {
                 ForEach(Language.allCases) { language in
                     HStack(spacing: 8) {

@@ -270,4 +270,13 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(LanguagePick.pick(short, last: .de)?.language, .de)
         XCTAssertEqual(LanguagePick.pick(short, last: .en)?.language, .en)
     }
+
+    func testCorrectedReplacesThePickedWordsAndKeepsPunctuation() {
+        XCTAssertEqual(WordLearning.corrected(text: "We have free options, in the menu.", selected: [2], right: "three"),
+                       "We have three options, in the menu.")
+        XCTAssertEqual(WordLearning.corrected(text: "Pick free.", selected: [1], right: "three"), "Pick three.")
+        XCTAssertEqual(WordLearning.corrected(text: "Ask sam li now", selected: [1, 2], right: "Samli"), "Ask Samli now")
+        XCTAssertEqual(WordLearning.corrected(text: "Milk free.\nBread", selected: [1], right: "three"), "Milk three.\nBread")
+        XCTAssertNil(WordLearning.corrected(text: "Hello", selected: [], right: "x"))
+    }
 }

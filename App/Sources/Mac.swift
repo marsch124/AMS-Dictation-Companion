@@ -276,7 +276,8 @@ struct PillView: View {
                         .frame(height: 16, alignment: .leading)
                         .accessibilityIdentifier("pill.heard")
                 }
-                .frame(width: 230, alignment: .leading)
+                .frame(width: (PillOptions.slimHolding && !locked) ? 190 : 230, alignment: .leading)
+                if locked || !PillOptions.slimHolding {
                 VStack(spacing: 2) {
                     Button(action: onStyle) {
                         Text(style).foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
@@ -301,13 +302,14 @@ struct PillView: View {
                 }
                 .font(.caption)
                 .fixedSize()
+                }
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
                 Text("Writing…").font(.callout).foregroundStyle(.white)
             case .note(let words):
                 Text(words).font(.callout).foregroundStyle(.white)
             case .done(let words):
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: PillOptions.numberKeys ? 8 : 3) {
                     if !doneText.isEmpty { doneWords }
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
@@ -356,6 +358,14 @@ extension PillView {
             ForEach(Array(line.enumerated()), id: \.offset) { offset, word in
                 Button(word) { onWord(first + offset) }
                     .buttonStyle(.plain).font(.callout).foregroundStyle(.white.opacity(0.85))
+                    .overlay(alignment: .topLeading) {
+                        // 0.13 (Settings › Pill shortcuts): ⌃⌥ + this number fixes the word.
+                        if PillOptions.numberKeys, offset < 9 {
+                            Text("\(offset + 1)").font(.system(size: 9)).foregroundStyle(.white)
+                                .frame(width: 13, height: 13).background(Color.blue, in: Circle())
+                                .offset(x: -5, y: -10).accessibilityHidden(true)
+                        }
+                    }
                     .help("Fix this word")
                     .accessibilityIdentifier("pill.word.\(first + offset)")
             }
@@ -394,6 +404,17 @@ struct LevelBars: View {
 }
 
 /// 0.4.5: how see-through the pill is, chosen in Settings (0 % = solid … 70 %).
+/// 0.13: the three pill shortcuts, each a switch in Settings › Pill shortcuts (all on to begin with).
+enum PillOptions {
+    static let numberKey = "pillNumberKeys", redoKey_ = "pillRedoKey", slimKey = "pillSlimHolding"
+    private static func on(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static var numberKeys: Bool { on(numberKey) }
+    static var redoKey: Bool { on(redoKey_) }
+    static var slimHolding: Bool { on(slimKey) }
+    /// Key codes of 1…9 on a Mac keyboard, in order.
+    static let numberKeyCodes = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+}
+
 enum PillLook {
     static let key = "pillSeeThrough"
     static let standard = 0.15
@@ -619,6 +640,10 @@ final class MacController: ObservableObject {
     /// 0.5: the last text typed — for the space before the next one (same app, within a minute) and for Undo.
     private var lastTyped: (app: String, at: Date)?
     private var undoCount = 0
+    /// 0.13: the typed text can still be mended in place: its length, and which record it is. Ends when a key is pressed in another app.
+    private var fixableCount = 0
+    private var fixableEntry: UUID?
+    var canFixTyped: Bool { fixableCount > 0 && fixableEntry != nil && fixableEntry == store.library.liveTexts.first?.id }
     let live = LiveWords()
 
     init(dictation: Dictation, store: Store) {
@@ -667,6 +692,7 @@ final class MacController: ObservableObject {
             perform(gesture.handle(down ? .down : .up, at: now))
         case .key(let code):
             // 0.5: a key pressed after a dictation means the owner typed on — Undo would delete the wrong letters.
+            if !NSApp.isActive, !gesture.isListening { fixableCount = 0 }
             if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
             guard gesture.isListening else { return }
             perform(gesture.handle(code == 53 ? .escape : .otherKey, at: now))
@@ -674,6 +700,8 @@ final class MacController: ObservableObject {
             // Only while the pill offers the buttons (the 6 seconds after a dictation).
             guard case .done = pillState else { return }
             if code == 6, undoCount > 0 { undoLast() } else if code == 3 { showFix() }
+            else if code == 49, PillOptions.redoKey, undoCount > 0 { redoLast() }
+            else if PillOptions.numberKeys, let n = PillOptions.numberKeyCodes.firstIndex(of: Int(code)) { fixWord(number: n) }
         case .shift:
             if dictation.isListening { dictation.style = dictation.style.next }
         case .control:
@@ -712,6 +740,7 @@ final class MacController: ObservableObject {
 
     private func beginListening() {
         pendingStart = nil
+        fixableCount = 0
         let front = NSWorkspace.shared.frontmostApplication
         let own = front?.bundleIdentifier == Bundle.main.bundleIdentifier
         let bundleID = own ? nil : front?.bundleIdentifier
@@ -756,6 +785,8 @@ final class MacController: ObservableObject {
                 let typed = Inserter.insert(text)
                 lastTyped = typed ? (entry.app, now) : nil
                 undoCount = typed ? text.count : 0
+                fixableCount = undoCount
+                fixableEntry = typed ? entry.id : nil
                 // 0.3.2: the pill stays a few seconds with "Fix a word" (0.5: and Undo), so a slip is mended at once.
                 showFor(6, .done(typed ? "Typed in" : "Copied — press ⌘V"))
             } else if case .failed(let why) = dictation.phase {
@@ -780,9 +811,56 @@ final class MacController: ObservableObject {
     func undoLast() {
         let count = undoCount
         undoCount = 0
+        fixableCount = 0
+        fixableEntry = nil
         lastTyped = nil
         setPill(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { Inserter.deleteBack(count) }
+    }
+
+    /// 0.13 (Settings › Pill shortcuts): ⌃⌥ + 1…9 opens the Fix window with the Nth word of the pill's top row picked.
+    private func fixWord(number n: Int) {
+        guard let text = store.library.liveTexts.first?.text else { return }
+        let line = WordLearning.tokens(Joiner.twoLines(text).newest)
+        guard n < line.count else { return }
+        showFix(pick: Joiner.newestLineStart(text) + n)
+    }
+
+    /// 0.13: ⌃⌥ Space removes the text just typed and listens again, locked on (tap the hold key once to finish).
+    private func redoLast() {
+        undoLast()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, !self.gesture.isListening else { return }
+            let t = ProcessInfo.processInfo.systemUptime
+            _ = self.gesture.handle(.down, at: t)
+            _ = self.gesture.handle(.up, at: t + 0.05)
+            self.perform(self.gesture.handle(.down, at: t + 0.1))
+            _ = self.gesture.handle(.up, at: t + 0.15)
+        }
+    }
+
+    /// 0.13: Save in the Fix window also mends the typed text: the app goes back to the app you were in, deletes the
+    /// letters it typed and types the corrected text. Only while nothing was typed elsewhere since (`canFixTyped`).
+    func fixTyped(newText: String) {
+        guard canFixTyped, var entry = store.library.liveTexts.first else { return }
+        let space = fixableCount > entry.text.count ? " " : ""
+        entry.text = newText
+        store.add(entry)
+        let typed = space + newText
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self else { return }
+            // Reviewer: if the owner typed meanwhile, or this app still has the keyboard, change nothing in their app.
+            guard self.fixableCount > 0, !NSApp.isActive else {
+                self.showFor(4, .note("Saved. The text could not be changed"))
+                return
+            }
+            let count = self.fixableCount
+            Inserter.deleteBack(count)
+            let ok = Inserter.insert(typed)
+            self.fixableCount = ok ? typed.count : 0
+            self.undoCount = self.fixableCount
+            self.showFor(6, .done(ok ? "Typed in" : "Copied — press ⌘V"))
+        }
     }
 
     /// 0.5: the pill back in its standard place (Settings › Pill place › Put back).

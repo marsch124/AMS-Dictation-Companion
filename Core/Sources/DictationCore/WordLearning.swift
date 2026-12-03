@@ -32,4 +32,26 @@ public enum WordLearning {
         }
         return Word(text: right, heardAs: addsHeard ? [wrong] : [])
     }
+
+    /// 0.13: the text with the clicked words replaced by the right spelling (punctuation, spaces and line breaks stay).
+    /// Nil when nothing valid is picked.
+    public static func corrected(text: String, selected: Set<Int>, right: String) -> String? {
+        var ranges: [Range<String.Index>] = []
+        var start: String.Index?
+        var i = text.startIndex
+        while i < text.endIndex {
+            if text[i].isWhitespace {
+                if let st = start { ranges.append(st..<i); start = nil }
+            } else if start == nil { start = i }
+            i = text.index(after: i)
+        }
+        if let st = start { ranges.append(st..<text.endIndex) }
+        let valid = selected.filter { ranges.indices.contains($0) }
+        let right = right.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = valid.min(), let last = valid.max(), !right.isEmpty else { return nil }
+        let part = text[ranges[first].lowerBound..<ranges[last].upperBound]
+        let core = part.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+        guard !core.isEmpty, let hit = part.range(of: core) else { return nil }
+        return text.replacingCharacters(in: hit, with: right)
+    }
 }

@@ -65,7 +65,9 @@ public enum Guide {
             "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
             "Above it, the newest line you typed shows; tap a word there to fix it.",
             "Its button Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
-            "There is no Fix a word button any more; tap a word above, or press ⌃⌥F.",
+            "There is no Fix a word button; tap a word above, press ⌃⌥F, or press ⌃⌥ and the small blue number on the word.",
+            "⌃⌥ Space removes the text and listens again. Both keys can be switched off in Settings › Pill shortcuts.",
+            "While you hold the key the pill shows only the words and the level; the chips come back when it is locked on.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
         ]),
@@ -113,7 +115,7 @@ public enum Guide {
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
-            "Type the right spelling in the box Right spelling and press Save.",
+            "Type the right spelling in the box Right spelling and press Save. The word in the text you just typed changes too, if you have not moved your cursor.",
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The pill then says Saved to My words and the word, for 3 seconds.",
@@ -163,6 +165,7 @@ public enum Guide {
         Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Small blue number on a word in the pill", meaning: "Press ⌃⌥ and that number to fix the word."),
         Sign(mark: "Undo in the pill", meaning: "Removes the text just typed."),
         Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
         Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite); tap it for the next style, only when the key is locked."),
@@ -192,9 +195,10 @@ public enum Guide {
     /// Newest first.
     public static let news: [Release] = [
         Release(version: "0.13", date: "3 December 2026", items: [
-            "Mac, your ask: a much smaller pill. Before: after a dictation the pill showed the words, a green tick with \"Typed in\", the button Undo and a wide button Fix a word with its keys ⌃⌥F. Now: the Fix a word button is gone, so the pill is about one third narrower on that line.",
-            "Fixing a word works as before: tap a word in the top row, or press ⌃⌥F while the pill shows. Undo (⌃⌥Z) is unchanged.",
-            "How it works: the parts The pill and Fix a word no longer mention the button.",
+            "Mac, your ask: a much smaller pill. Before: after a dictation the pill showed the words, a green tick with \"Typed in\", the button Undo and a wide button Fix a word with its keys ⌃⌥F. Now: the Fix a word button is gone, so that line is about one third narrower. Fixing a word still works: tap a word in the top row, or press ⌃⌥F.",
+            "Mac, bug you found: Save in the Fix window did not change the word in the text. Before: Save only put the right spelling into My words, so \"free\" stayed \"free\" in what you had typed. Now: with a word picked, Save also corrects the text you typed: the window closes, the app goes back to your app, deletes the letters it typed and types the corrected text again. The pill shows \"Typed in\" again for 6 seconds, so you can fix a next word. It works only while you have not typed or clicked elsewhere since the dictation (keep your cursor where it is); otherwise Save only adds the word to My words, as before.",
+            "Mac, your ask: three pill shortcuts, each a switch in Settings › Pill shortcuts (all on), each with a small picture. 1. Number keys fix a word: every word in the pill's top row has a small blue number; ⌃⌥ + the number opens the Fix window with that word picked. 2. One key to redo: ⌃⌥ Space removes the text just typed and listens again, locked on. 3. Slim pill while you hold the key: the blue style chip and the purple language chip show only when dictation is locked on; before they always showed. Holding the key shows just the words and the level, and the pill is 40 pt narrower.",
+            "How it works: the parts The pill and Fix a word describe the new keys, the missing button and Save changing the text. Signs: a small blue number on a pill word means the key ⌃⌥ + that number fixes it.",
             "Nothing changes on iPhone and iPad.",
         ]),
         Release(version: "0.12", date: "2 December 2026", items: [

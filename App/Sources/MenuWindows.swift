@@ -92,7 +92,9 @@ struct FixLastWindow: View {
                     .onSubmit { if canSave { save() } }
                     .accessibilityIdentifier("fixLast.right")
                 SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
-                Text("It goes into My words. With a word picked, the mistake is fixed from your next dictation on; with none picked, a name or word you type is just added.")
+                Text(mendsText
+                     ? "Save puts the right word into the text you just typed (keep your cursor where it is), and into My words so the mistake is fixed from your next dictation on."
+                     : "It goes into My words. With a word picked, the mistake is fixed from your next dictation on; with none picked, a name or word you type is just added.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
@@ -127,10 +129,20 @@ struct FixLastWindow: View {
         typing = !selected.isEmpty
     }
 
+    /// 0.13: the typed text can be mended in place (nothing typed elsewhere since the dictation).
+    private var mendsText: Bool { !selected.isEmpty && AppModel.shared.mac.canFixTyped }
+
     private func save() {
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
+        // 0.13: with a word picked, the text you just typed is corrected too (the window closes so you are back in your app).
+        let mended = mendsText ? WordLearning.corrected(text: last?.text ?? "", selected: selected, right: right) : nil
         store.save(word)
         NotificationCenter.default.post(name: .wordSavedFromPanel, object: word.text)
+        if let mended {
+            AppModel.shared.mac.fixTyped(newText: mended)
+            close()
+            return
+        }
         // 0.12: stay open for the next word.
         if !saved.contains(word.text) { saved.append(word.text) }
         selected = []
