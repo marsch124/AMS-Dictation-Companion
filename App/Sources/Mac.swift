@@ -276,8 +276,7 @@ struct PillView: View {
                         .frame(height: 16, alignment: .leading)
                         .accessibilityIdentifier("pill.heard")
                 }
-                .frame(width: (PillOptions.slimHolding && !locked) ? 190 : 230, alignment: .leading)
-                if locked || !PillOptions.slimHolding {
+                .frame(width: 230, alignment: .leading)
                 VStack(spacing: 2) {
                     Button(action: onStyle) {
                         Text(style).foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
@@ -302,7 +301,6 @@ struct PillView: View {
                 }
                 .font(.caption)
                 .fixedSize()
-                }
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
                 Text("Writing…").font(.callout).foregroundStyle(.white)
@@ -356,16 +354,7 @@ extension PillView {
         let first = Joiner.newestLineStart(doneText)
         return HStack(spacing: 4) {
             ForEach(Array(line.enumerated()), id: \.offset) { offset, word in
-                Button { onWord(first + offset) } label: {
-                    HStack(spacing: 2) {
-                        // 0.13.1: the number sits inside the pill, small and blue, in front of its word (⌃⌥ + number fixes it).
-                        if PillOptions.numberKeys, offset < 9 {
-                            Text("\(offset + 1)").font(.caption2).foregroundStyle(Color(red: 0.45, green: 0.70, blue: 1.0))
-                                .accessibilityHidden(true)
-                        }
-                        Text(word)
-                    }
-                }
+                Button(word) { onWord(first + offset) }
                 .buttonStyle(.plain).font(.callout).foregroundStyle(.white.opacity(0.85))
                     .help("Fix this word")
                     .accessibilityIdentifier("pill.word.\(first + offset)")
@@ -405,17 +394,6 @@ struct LevelBars: View {
 }
 
 /// 0.4.5: how see-through the pill is, chosen in Settings (0 % = solid … 70 %).
-/// 0.13: the three pill shortcuts, each a switch in Settings › Pill shortcuts (all on to begin with).
-enum PillOptions {
-    static let numberKey = "pillNumberKeys", redoKey_ = "pillRedoKey", slimKey = "pillSlimHolding"
-    private static func on(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
-    static var numberKeys: Bool { on(numberKey) }
-    static var redoKey: Bool { on(redoKey_) }
-    static var slimHolding: Bool { on(slimKey) }
-    /// Key codes of 1…9 on a Mac keyboard, in order.
-    static let numberKeyCodes = [18, 19, 20, 21, 23, 22, 26, 28, 25]
-}
-
 enum PillLook {
     static let key = "pillSeeThrough"
     static let standard = 0.15
@@ -701,8 +679,6 @@ final class MacController: ObservableObject {
             // Only while the pill offers the buttons (the 6 seconds after a dictation).
             guard case .done = pillState else { return }
             if code == 6, undoCount > 0 { undoLast() } else if code == 3 { showFix() }
-            else if code == 49, PillOptions.redoKey, undoCount > 0 { redoLast() }
-            else if PillOptions.numberKeys, let n = PillOptions.numberKeyCodes.firstIndex(of: Int(code)) { fixWord(number: n) }
         case .shift:
             if dictation.isListening { dictation.style = dictation.style.next }
         case .control:
@@ -817,27 +793,6 @@ final class MacController: ObservableObject {
         lastTyped = nil
         setPill(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { Inserter.deleteBack(count) }
-    }
-
-    /// 0.13 (Settings › Pill shortcuts): ⌃⌥ + 1…9 opens the Fix window with the Nth word of the pill's top row picked.
-    private func fixWord(number n: Int) {
-        guard let text = store.library.liveTexts.first?.text else { return }
-        let line = WordLearning.tokens(Joiner.twoLines(text).newest)
-        guard n < line.count else { return }
-        showFix(pick: Joiner.newestLineStart(text) + n)
-    }
-
-    /// 0.13: ⌃⌥ Space removes the text just typed and listens again, locked on (tap the hold key once to finish).
-    private func redoLast() {
-        undoLast()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self, !self.gesture.isListening else { return }
-            let t = ProcessInfo.processInfo.systemUptime
-            _ = self.gesture.handle(.down, at: t)
-            _ = self.gesture.handle(.up, at: t + 0.05)
-            self.perform(self.gesture.handle(.down, at: t + 0.1))
-            _ = self.gesture.handle(.up, at: t + 0.15)
-        }
     }
 
     /// 0.13: Save in the Fix window also mends the typed text: the app goes back to the app you were in, deletes the
