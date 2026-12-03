@@ -857,6 +857,26 @@ final class MacController: ObservableObject {
         }
     }
 
+    /// 0.15.5: Fix with no word picked: the typed words go to the end of the text just dictated (same guards as `fixTyped`).
+    func appendTyped(_ extra: String) {
+        guard canFixTyped, var entry = store.library.liveTexts.first else { return }
+        let space = entry.text.hasSuffix(" ") || entry.text.hasSuffix("\n") ? "" : " "
+        entry.text += space + extra
+        store.add(entry)
+        let typed = space + extra
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self else { return }
+            guard self.fixableCount > 0, !NSApp.isActive else {
+                self.showFor(4, .note("Saved. The text could not be changed"))
+                return
+            }
+            let ok = Inserter.insert(typed)
+            self.fixableCount = ok ? self.fixableCount + typed.count : 0
+            self.undoCount = self.fixableCount
+            self.showFor(6, .done(ok ? "Typed in" : "Copied — press ⌘V"))
+        }
+    }
+
     /// 0.5: the pill back in its standard place (Settings › Pill place › Put back).
     func resetPillPlace() { PillPlace.reset() }
 

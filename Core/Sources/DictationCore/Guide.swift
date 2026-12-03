@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15.4"
+    public static let appVersion = "0.15.5"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.15.5", date: "3 December 2026", items: [
+            "Mac, your idea: in Fix last dictation, when you pick no word and type something in the field, Enter (or Save) now adds what you typed to the end of the text you just dictated, with a space in between. Before: a word typed with nothing picked was only added to My words. Now: it is typed into your text instead; it is not added to My words (use Add word… in the menu for that). The grey line under the field says which of the two Enter will do.",
+            "It works as long as you typed nothing else after the dictation. Otherwise Enter only adds the word to My words, as before.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15.4", date: "3 December 2026", items: [
             "Mac, bug you found: in Fix last dictation, Enter (or Save) saved the word to My words but did not change the word in the text you had typed. Cause: opening Fix with the keys ⌃⌥F counted as \"you typed on\", so the app gave up on mending the text. Before: Save never changed the typed text after ⌃⌥F. Now: the pill's keys ⌃⌥F and ⌃⌥Z no longer count, so Save (and Enter) replaces the word in the text you typed, as long as you have not typed anything else after the dictation.",
             "Fix last dictation now says it plainly when the typed text cannot be changed any more (you typed on, or dictated again): \"The text you typed stays as it is …\". Before, it only silently saved to My words.",
