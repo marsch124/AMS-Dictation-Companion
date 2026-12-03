@@ -54,4 +54,29 @@ public enum WordLearning {
         guard !core.isEmpty, let hit = part.range(of: core) else { return nil }
         return text.replacingCharacters(in: hit, with: right)
     }
+
+    /// 0.16: the text with `extra` added right before the first picked word or right after the last picked word
+    /// (the word keeps its punctuation; one space between). Nil when nothing valid is picked or `extra` is empty.
+    public static func inserted(text: String, selected: Set<Int>, after: Bool, extra: String) -> String? {
+        var ranges: [Range<String.Index>] = []
+        var start: String.Index?
+        var i = text.startIndex
+        while i < text.endIndex {
+            if text[i].isWhitespace {
+                if let st = start { ranges.append(st..<i); start = nil }
+            } else if start == nil { start = i }
+            i = text.index(after: i)
+        }
+        if let st = start { ranges.append(st..<text.endIndex) }
+        let valid = selected.filter { ranges.indices.contains($0) }
+        let extra = extra.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = valid.min(), let last = valid.max(), !extra.isEmpty else { return nil }
+        var result = text
+        if after {
+            result.insert(contentsOf: " " + extra, at: ranges[last].upperBound)
+        } else {
+            result.insert(contentsOf: extra + " ", at: ranges[first].lowerBound)
+        }
+        return result
+    }
 }

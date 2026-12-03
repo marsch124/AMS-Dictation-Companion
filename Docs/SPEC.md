@@ -186,6 +186,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - 0.15.3: with pill words present the file listener gets only 2.5 s + length/3 (Whisper at most 3 s), then the live words are used. Before, the wait was 10 s + length, which showed as a long "Writing…".
 - 0.15.4: the pill keys ⌃⌥Z / ⌃⌥F no longer clear `fixableCount` / `undoCount` in `handle(.key)` (they fired as plain keys before the combo), so Save in Fix mends the typed text after opening it by key. Fix window explains when it cannot mend.
 - 0.15.5: Fix with no word picked and `canFixTyped` → `MacController.appendTyped` types " " + the field text at the end of the dictation (entry text updated, undo count grows); otherwise the old add-to-My-words.
+- 0.16: Fix window: with a word picked a segmented choice Change it / Add before it / Add after it (`WordLearning.inserted`, data test); adding goes through `fixTyped` (whole text retyped), not into My words; Save grey when the text cannot be reached.
 - `LanguagePick.leastSure` is now 0.7 (was 0.6): noise alone was heard as "you" by one listener at 0.63.
 
 ## 0.1.4 (1 December 2026)

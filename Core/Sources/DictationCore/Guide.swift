@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15.5"
+    public static let appVersion = "0.16"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16", date: "3 December 2026", items: [
+            "Mac, your question: a word is missing between two words. In Fix last dictation, click the word next to the gap, then choose \"Add before it\" or \"Add after it\" (the choice appears under the words once a word is picked; the standard is still \"Change it\"). Type the missing word and press Enter: it is put into the text you typed, with a space on each side. Before: you could only change a word, or add words at the very end. Now: also right before or after any word.",
+            "Adding next to a word changes your typed text only; it is not added to My words. It works as long as you typed nothing else after the dictation; otherwise Save stays grey.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15.5", date: "3 December 2026", items: [
             "Mac, your idea: in Fix last dictation, when you pick no word and type something in the field, Enter (or Save) now adds what you typed to the end of the text you just dictated, with a space in between. Before: a word typed with nothing picked was only added to My words. Now: it is typed into your text instead; it is not added to My words (use Add word… in the menu for that). The grey line under the field says which of the two Enter will do.",
             "It works as long as you typed nothing else after the dictation. Otherwise Enter only adds the word to My words, as before.",

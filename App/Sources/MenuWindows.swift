@@ -41,6 +41,9 @@ struct FixLastWindow: View {
     var addWord: () -> Void = {}
     @State private var selected: Set<Int> = []
     @State private var right = ""
+    /// 0.16: with a word picked: change it, or add words before / after it.
+    enum Fit: String, CaseIterable { case change = "Change it", before = "Add before it", after = "Add after it" }
+    @State private var fit: Fit = .change
     /// 0.12: the window stays open after Save for a second word; these are the words saved so far.
     @State private var saved: [String] = []
     @FocusState private var typing: Bool
@@ -51,8 +54,11 @@ struct FixLastWindow: View {
     private var tokens: [String] { WordLearning.tokens(last?.text ?? "") }
     private var misheard: String { WordLearning.misheard(tokens: tokens, selected: selected) }
     private var canSave: Bool {
-        !right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard !right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        // Adding next to a word changes the typed text only, so it needs the text to be reachable.
+        return fit == .change || selected.isEmpty || AppModel.shared.mac.canFixTyped
     }
+    private var inserting: Bool { !selected.isEmpty && fit != .change }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -77,10 +83,20 @@ struct FixLastWindow: View {
                     }
                 }
                 .accessibilityIdentifier("fixLast.words")
+                if !selected.isEmpty {
+                    Picker("", selection: $fit) {
+                        ForEach(Fit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .accessibilityIdentifier("fixLast.fit")
+                    .onChange(of: fit) { _, _ in right = fit == .change ? misheard : "" }
+                }
+                if !inserting {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Heard as").font(.caption.weight(.medium)).foregroundStyle(.purple)
                     Text(misheard.isEmpty ? "— (nothing picked: a new word)" : misheard)
                         .accessibilityIdentifier("fixLast.heard")
+                }
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -92,7 +108,9 @@ struct FixLastWindow: View {
                     .onSubmit { if canSave { save() } }
                     .accessibilityIdentifier("fixLast.right")
                 SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
-                Text(appendsText
+                Text(inserting
+                     ? "Enter adds what you type \(fit == .before ? "before" : "after") the picked word in the text you just typed (keep your cursor where it is). It is not added to My words."
+                     : appendsText
                      ? "Nothing picked: Enter adds what you type to the end of the text you just typed. Pick a word first to change that word instead."
                      : mendsText
                      ? "Save puts the right word into the text you just typed (keep your cursor where it is), and into My words so the mistake is fixed from your next dictation on."
@@ -128,7 +146,8 @@ struct FixLastWindow: View {
 
     private func toggle(_ index: Int) {
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
-        right = misheard
+        if selected.isEmpty { fit = .change }
+        right = fit == .change ? misheard : ""
         typing = !selected.isEmpty
     }
 
@@ -139,6 +158,13 @@ struct FixLastWindow: View {
     private var appendsText: Bool { selected.isEmpty && AppModel.shared.mac.canFixTyped }
 
     private func save() {
+        if inserting {
+            if let text = WordLearning.inserted(text: last?.text ?? "", selected: selected, after: fit == .after, extra: right) {
+                AppModel.shared.mac.fixTyped(newText: text)
+                close()
+            }
+            return
+        }
         if appendsText {
             let extra = right.trimmingCharacters(in: .whitespacesAndNewlines)
             if !extra.isEmpty {
