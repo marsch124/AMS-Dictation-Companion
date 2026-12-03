@@ -309,7 +309,7 @@ struct PillView: View {
             case .note(let words):
                 Text(words).font(.callout).foregroundStyle(.white)
             case .done(let words):
-                VStack(alignment: .leading, spacing: PillOptions.numberKeys ? 8 : 3) {
+                VStack(alignment: .leading, spacing: 3) {
                     if !doneText.isEmpty { doneWords }
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark").font(.callout).foregroundStyle(.green)
@@ -356,16 +356,17 @@ extension PillView {
         let first = Joiner.newestLineStart(doneText)
         return HStack(spacing: 4) {
             ForEach(Array(line.enumerated()), id: \.offset) { offset, word in
-                Button(word) { onWord(first + offset) }
-                    .buttonStyle(.plain).font(.callout).foregroundStyle(.white.opacity(0.85))
-                    .overlay(alignment: .topLeading) {
-                        // 0.13 (Settings › Pill shortcuts): ⌃⌥ + this number fixes the word.
+                Button { onWord(first + offset) } label: {
+                    HStack(spacing: 2) {
+                        // 0.13.1: the number sits inside the pill, small and blue, in front of its word (⌃⌥ + number fixes it).
                         if PillOptions.numberKeys, offset < 9 {
-                            Text("\(offset + 1)").font(.system(size: 9)).foregroundStyle(.white)
-                                .frame(width: 13, height: 13).background(Color.blue, in: Circle())
-                                .offset(x: -5, y: -10).accessibilityHidden(true)
+                            Text("\(offset + 1)").font(.caption2).foregroundStyle(Color(red: 0.45, green: 0.70, blue: 1.0))
+                                .accessibilityHidden(true)
                         }
+                        Text(word)
                     }
+                }
+                .buttonStyle(.plain).font(.callout).foregroundStyle(.white.opacity(0.85))
                     .help("Fix this word")
                     .accessibilityIdentifier("pill.word.\(first + offset)")
             }

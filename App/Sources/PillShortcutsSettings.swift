@@ -15,15 +15,12 @@ struct PillShortcutsSection: View {
                 MiniPill {
                     HStack(spacing: 5) {
                         ForEach(Array(["Okay,", "I", "would", "like"].enumerated()), id: \.offset) { i, w in
-                            Text(w).font(.caption).foregroundStyle(.white)
-                                .overlay(alignment: .topLeading) {
-                                    if numberKeys {
-                                        Text("\(i + 1)").font(.system(size: 8)).foregroundStyle(.white)
-                                            .frame(width: 11, height: 11).background(Color.blue, in: Circle()).offset(x: -4, y: -9)
-                                    }
-                                }
+                            HStack(spacing: 2) {
+                                if numberKeys { Text("\(i + 1)").font(.caption2).foregroundStyle(Color(red: 0.45, green: 0.70, blue: 1.0)) }
+                                Text(w).font(.caption).foregroundStyle(.white)
+                            }
                         }
-                    }.padding(.top, numberKeys ? 8 : 0)
+                    }
                 }
             }
             row("One key to redo", "⌃⌥ Space removes the text just typed and listens again, locked on. Tap the hold key once to finish.",
