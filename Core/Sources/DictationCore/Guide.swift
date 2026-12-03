@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.12"
+    public static let appVersion = "0.13"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -65,7 +65,7 @@ public enum Guide {
             "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
             "Above it, the newest line you typed shows; tap a word there to fix it.",
             "Its button Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
-            "Its button Fix a word opens the small window to correct a word.",
+            "There is no Fix a word button any more; tap a word above, or press ⌃⌥F.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
         ]),
@@ -109,7 +109,7 @@ public enum Guide {
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
         Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
-            "Press Fix a word in the pill, or the keys ⌃⌥F, for 6 seconds after a dictation. (Undo: ⌃⌥Z.)",
+            "Tap a word in the pill, or press the keys ⌃⌥F, for 6 seconds after a dictation. (Undo: ⌃⌥Z.)",
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
@@ -191,6 +191,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.13", date: "3 December 2026", items: [
+            "Mac, your ask: a much smaller pill. Before: after a dictation the pill showed the words, a green tick with \"Typed in\", the button Undo and a wide button Fix a word with its keys ⌃⌥F. Now: the Fix a word button is gone, so the pill is about one third narrower on that line.",
+            "Fixing a word works as before: tap a word in the top row, or press ⌃⌥F while the pill shows. Undo (⌃⌥Z) is unchanged.",
+            "How it works: the parts The pill and Fix a word no longer mention the button.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.12", date: "2 December 2026", items: [
             "Mac, your ask: choose the language from a menu. Before (0.11): a tap on the purple language chip in the pill went to the next language, one at a time. Now: it opens a small pop-up menu with exactly three languages: English · EN, Svenska · SV, Deutsch · DE. Hovering the chip says \"Choose the language\".",
             "Auto is not in that menu. It is still in Settings and in the menu bar menu, and the Control key still cycles Auto, EN, SV, DE. The chip still answers only when dictation is locked on (Globe twice). The blue style chip still goes to the next style on a tap.",

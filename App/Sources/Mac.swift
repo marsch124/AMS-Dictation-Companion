@@ -323,14 +323,7 @@ struct PillView: View {
                             .buttonStyle(PillButtonStyle())
                             .accessibilityIdentifier("pill.undo")
                         }
-                        Button(action: onFix) {
-                            HStack(spacing: 4) {
-                                Label("Fix a word", systemImage: "character.cursor.ibeam")
-                                Text("⌃⌥F").font(.caption).foregroundStyle(.black.opacity(0.55))
-                            }
-                        }
-                        .buttonStyle(PillButtonStyle())
-                        .accessibilityIdentifier("pill.fix")
+                        // 0.13: no "Fix a word" button (smaller pill) — tap a word above, or press ⌃⌥F.
                     }
                 }
             case .missing(let permission):
