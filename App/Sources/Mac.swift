@@ -780,11 +780,12 @@ final class MacController: ObservableObject {
     }
 
     private func deliver() {
+        let liveText = live.tail
         live.stop()
         guard dictation.isListening else { setPill(nil); return }
         setPill(.working)
         Task {
-            let entry = await dictation.finish()
+            let entry = await dictation.finish(liveText: liveText)
             if let entry {
                 // 0.5: a space first when this continues the last dictation into the same app.
                 let now = Date()

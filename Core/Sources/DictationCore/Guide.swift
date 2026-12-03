@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15.1"
+    public static let appVersion = "0.15.2"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.15.2", date: "3 December 2026", items: [
+            "Mac, bug you found: the pill showed your words while you spoke, but after you let go the app said \"Nothing heard\" (twice in a row). Before: the text came only from a second listening to the saved recording, and when that second listening came back empty, the words you had seen were thrown away. Now: if the second listening gives nothing or is not sure, the app types the words you saw in the pill. \"Nothing heard\" now only appears when the pill showed no words either.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15.1", date: "3 December 2026", items: [
             "Mac, your ask: quieter buttons in the pill. Before (0.15): Undo and Fix were white filled capsules with black writing. Now: smaller writing, no fill, only a thin white frame on each, so they are less intrusive. Their icons and keys (⌃⌥Z, ⌃⌥F) are the same.",
             "Nothing changes on iPhone and iPad.",

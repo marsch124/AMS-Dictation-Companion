@@ -197,7 +197,8 @@ final class Dictation: ObservableObject {
     }
 
     /// Stops, turns the sound into tidy text and keeps it. Returns nil when nothing was said.
-    func finish() async -> TextEntry? {
+    func finish(liveText: String = "") async -> TextEntry? {
+        let liveText = liveText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard phase == .listening else { return nil }
         phase = .working   // first, so a second key press cannot finish the same recording twice
         locked = false
@@ -207,7 +208,7 @@ final class Dictation: ObservableObject {
         guard !Launch.sample else { phase = .idle; return store.library.liveTexts.first }
         guard let url else { phase = .idle; return nil }
         // Not a single loud moment: the microphone is muted, turned off, or not the one you speak into.
-        guard recorder.peak >= Recorder.silentBelow else {
+        guard recorder.peak >= Recorder.silentBelow || !liveText.isEmpty else {
             Recorder.remove(url)
             phase = .failed("No sound — is the microphone muted?")
             return nil
@@ -216,7 +217,8 @@ final class Dictation: ObservableObject {
         let words = store.library.liveWords
         let hints = words.map(\.text)
         let length = Listener.seconds(of: url)
-        guard length >= Listener.shortest else { phase = .idle; return nil }
+        let tooShort = length < Listener.shortest && liveText.isEmpty
+        guard !tooShort else { phase = .idle; return nil }
 
         // 1a. Mac with Whisper on: Whisper listens first. Too slow, failed or nothing heard → Apple's listening.
         var whispered: LanguagePick.Candidate?
@@ -235,7 +237,7 @@ final class Dictation: ObservableObject {
         // 1b. Apple's listening: once per language that is asked for and ready, at the same time.
         let ready = language.candidates.filter { readiness[$0] == .ready || readiness[$0] == nil }
         var heard: [Heard] = []
-        if whispered == nil {
+        if whispered == nil && length >= Listener.shortest {
             // Each listener gets 10 seconds plus the length of the recording; after that the app goes on without it.
             let limit = 10 + length
             await withTaskGroup(of: Heard?.self) { group in
@@ -248,7 +250,11 @@ final class Dictation: ObservableObject {
             }
         }
         let candidates = heard.map { LanguagePick.Candidate(language: $0.language, text: $0.text, confidence: $0.confidence) }
-        guard let best = whispered ?? LanguagePick.pick(candidates, last: lastLanguage) else {
+        // 0.15.2: when the file listener gives nothing (or is not sure), the live words you saw in the pill are used.
+        let live = liveText.isEmpty ? nil
+            : LanguagePick.Candidate(language: language.candidates.count == 1 ? language.candidates[0] : lastHeardLanguage,
+                                     text: liveText, confidence: 0.5)
+        guard let best = whispered ?? LanguagePick.pick(candidates, last: lastLanguage) ?? live else {
             if ready.isEmpty {
                 phase = .failed("No language is ready on this device yet. See Settings.")
             } else if heard.contains(where: { !$0.text.isEmpty }) {
