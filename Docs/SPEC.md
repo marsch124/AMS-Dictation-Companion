@@ -183,6 +183,7 @@ Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, S
 - `withTimeLimit` (DictationCore, tested) races the work against a timer and does not wait for the stuck work; a task group would wait for its children.
 - Limits: 10 s plus the recording length per listener, 5 s for `Tidier.rewrite`. When one passes, the app goes on with what it has or says "Nothing heard".
 - 0.15.2: `Dictation.finish(liveText:)` — when the file listener gives nothing or is not sure, the live words from the pill (`LiveWords.tail`, captured before `live.stop()`) are used (confidence 0.5, language = the only chosen one, else the last heard). "Nothing heard" then means the pill showed no words either.
+- 0.15.3: with pill words present the file listener gets only 2.5 s + length/3 (Whisper at most 3 s), then the live words are used. Before, the wait was 10 s + length, which showed as a long "Writing…".
 - `LanguagePick.leastSure` is now 0.7 (was 0.6): noise alone was heard as "you" by one listener at 0.63.
 
 ## 0.1.4 (1 December 2026)

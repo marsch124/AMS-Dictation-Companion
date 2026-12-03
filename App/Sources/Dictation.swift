@@ -226,7 +226,7 @@ final class Dictation: ObservableObject {
         if whisper.isReady {
             let engine = whisper.engine
             let languages = language.candidates
-            if let heard = await withTimeLimit(Whisper.timeLimit(seconds: length), {
+            if let heard = await withTimeLimit(liveText.isEmpty ? Whisper.timeLimit(seconds: length) : min(3, Whisper.timeLimit(seconds: length)), {
                 try? await engine.hear(file: url, languages: languages, words: hints)
             }) {
                 whispered = LanguagePick.Candidate(language: heard.language, text: heard.text, confidence: heard.confidence)
@@ -239,7 +239,8 @@ final class Dictation: ObservableObject {
         var heard: [Heard] = []
         if whispered == nil && length >= Listener.shortest {
             // Each listener gets 10 seconds plus the length of the recording; after that the app goes on without it.
-            let limit = 10 + length
+            // 0.15.3: when the pill already showed words, a slow second listening is not waited for: 2.5 s + a third of the length.
+            let limit = liveText.isEmpty ? 10 + length : 2.5 + length / 3
             await withTaskGroup(of: Heard?.self) { group in
                 for candidate in ready {
                     group.addTask {

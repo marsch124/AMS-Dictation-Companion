@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.15.2"
+    public static let appVersion = "0.15.3"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.15.3", date: "3 December 2026", items: [
+            "Mac, bug you found: sometimes \"Writing…\" stayed very long, although you had seen your words in the pill. Cause: my fix in 0.15.2 waited for the second listening for up to 10 seconds plus the length of your speech before using the pill's words. Before: up to 10 s + length. Now: when the pill already showed words, the app waits at most 2.5 s (plus a third of the length) and then types the pill's words. When the pill showed nothing, the long wait stays, so a quiet recording is still given its chance.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.15.2", date: "3 December 2026", items: [
             "Mac, bug you found: the pill showed your words while you spoke, but after you let go the app said \"Nothing heard\" (twice in a row). Before: the text came only from a second listening to the saved recording, and when that second listening came back empty, the words you had seen were thrown away. Now: if the second listening gives nothing or is not sure, the app types the words you saw in the pill. \"Nothing heard\" now only appears when the pill showed no words either.",
             "Nothing changes on iPhone and iPad.",
