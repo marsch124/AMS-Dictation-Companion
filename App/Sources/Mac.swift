@@ -320,7 +320,7 @@ struct PillView: View {
                         .frame(height: 16, alignment: .leading)
                     doneWords.frame(height: 16, alignment: .leading)
                 }
-                .frame(width: 230, alignment: .leading)
+                .frame(maxWidth: 230, alignment: .leading)
                 VStack(spacing: 2) {
                     if canUndo {
                         Button(action: onUndo) {
@@ -358,7 +358,7 @@ struct PillView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, tall ? 5 : 0)
         .frame(minHeight: 26)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: tall ? 14 : 13))
+        .background(Color(white: 0.2), in: RoundedRectangle(cornerRadius: tall ? 14 : 13))
         .overlay(RoundedRectangle(cornerRadius: tall ? 14 : 13).strokeBorder(.white.opacity(0.18), lineWidth: 1))
         .fixedSize()
         .accessibilityElement(children: .combine)

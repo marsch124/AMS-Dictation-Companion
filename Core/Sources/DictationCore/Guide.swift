@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16"
+    public static let appVersion = "0.16.1"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16.1", date: "4 December 2026", items: [
+            "Mac, your two asks about the pill after a dictation. Padding: the text area was always 230 points wide, so a short text left a wide empty gap before the Undo and Fix buttons. Now the pill is only as wide as the text (up to 230 points, as before for long texts).",
+            "Colour: the pill was very black (11 % white); it is now a softer dark grey (20 % white). The see-through slider in Settings still works on top of it.",
+            "Checked, nothing changed: the \"Start when the Mac starts\" switch in Settings is registered with macOS and shows under Login Items.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.16", date: "3 December 2026", items: [
             "Mac, your question: a word is missing between two words. In Fix last dictation, click the word next to the gap, then choose \"Add before it\" or \"Add after it\" (the choice appears under the words once a word is picked; the standard is still \"Change it\"). Type the missing word and press Enter: it is put into the text you typed, with a space on each side. Before: you could only change a word, or add words at the very end. Now: also right before or after any word.",
             "Adding next to a word changes your typed text only; it is not added to My words. It works as long as you typed nothing else after the dictation; otherwise Save stays grey.",

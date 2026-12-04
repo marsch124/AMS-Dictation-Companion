@@ -330,3 +330,4 @@ Mac only; nothing changes on iPhone and iPad.
 - Live words: while you speak, the pill shows the last 7 words it hears, in grey, after the style, with "…" in front when there were more (rule `Joiner.tail`).
 - The live words are a quick preview from Apple's listener in the chosen language (Automatic: the language used last). The finished text can differ, because the full listening (and Whisper when it is on) runs after you let go.
 - Guide: pill part gets lines for live words, Undo, drag with Put back, and the space; signs "Undo in the pill" and "Grey words in the pill"; What's new 0.5.
+- 0.16.1: pill after a dictation: text column is `maxWidth: 230` (was a fixed 230) so a short text leaves no empty gap before Undo/Fix; pill background `Color(white: 0.2)` (was 0.11). No rule change.
