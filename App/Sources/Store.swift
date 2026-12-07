@@ -419,11 +419,24 @@ final class FileWatcher: NSObject, NSFilePresenter {
     }
     deinit { NSFileCoordinator.removeFilePresenter(self); query.stop() }
     func presentedItemDidChange() { changed() }
+    /// 0.16.2: iCloud reports every bit of upload and download progress. Before, each report asked iCloud to fetch
+    /// the file again (a waiting call to iCloud on the main thread) and re-read the whole file twice — a loop that kept
+    /// iCloud and the app busy after every dictation. Now: fetch only when the file is not current, and re-read at
+    /// most once per second however many reports arrive.
+    private var lookPending = false
     @objc private func queryUpdated() {
         cloudListIsKnown = true
         cloudHasFile = query.resultCount > 0
-        if let url = presentedItemURL { try? FileManager.default.startDownloadingUbiquitousItem(at: url) }
-        changed()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.changed() }
+        guard !lookPending else { return }
+        lookPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.lookPending = false
+            if let url = self.presentedItemURL,
+               (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus != .current {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            }
+            self.changed()
+        }
     }
 }

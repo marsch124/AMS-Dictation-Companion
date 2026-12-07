@@ -37,6 +37,12 @@ enum Tidier {
     }
 }
 
+/// 0.16.2: how loud it is while listening, on its own, so only the views that draw it follow it.
+@MainActor
+final class LevelMeter: ObservableObject {
+    @Published var level: Float = 0
+}
+
 /// One dictation from start to text: record, listen, tidy, keep.
 @MainActor
 final class Dictation: ObservableObject {
@@ -50,8 +56,11 @@ final class Dictation: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
-    /// How loud, 0…1, while listening.
-    @Published private(set) var level: Float = 0
+    /// How loud, 0…1, while listening. 0.16.2: kept in its own small object (`meter`), because it changes 20 times
+    /// a second — as a @Published value here it redrew the menu-bar icon and every screen 20 times a second, which
+    /// flooded Control Center and the window server and could freeze the whole Mac.
+    let meter = LevelMeter()
+    var level: Float { meter.level }
     /// Locked on (Mac: the key was tapped twice).
     @Published var locked = false
     /// The style of the dictation that is running or comes next.
@@ -104,7 +113,8 @@ final class Dictation: ObservableObject {
         recorder.onLevel = { [weak self] level in
             guard let self, self.phase == .listening else { return }
             // Rise quickly, fall slowly: calmer bars.
-            self.level = level > self.level ? level : self.level * 0.8 + level * 0.2
+            let old = self.meter.level
+            self.meter.level = level > old ? level : old * 0.8 + level * 0.2
         }
         if Launch.sample { latest = store.library.liveTexts.first }
     }
@@ -165,7 +175,7 @@ final class Dictation: ObservableObject {
         self.style = style
         targetApp = app
         locked = false
-        guard !Launch.sample else { phase = .listening; level = 0.5; return true }
+        guard !Launch.sample else { phase = .listening; meter.level = 0.5; return true }
         guard await Dictation.microphoneAllowed() else {
             phase = .failed("The microphone is not allowed. Turn it on in Settings.")
             return false
@@ -173,7 +183,7 @@ final class Dictation: ObservableObject {
         do {
             try recorder.start()
             if style.usesWritingHelp { Tidier.warmUp() }
-            level = 0
+            meter.level = 0
             phase = .listening
             return true
         } catch {
@@ -188,7 +198,7 @@ final class Dictation: ObservableObject {
         let recorder = self.recorder
         Task { Recorder.remove(await recorder.stop()) }
         locked = false
-        level = 0
+        meter.level = 0
         phase = .idle
     }
 
@@ -202,7 +212,7 @@ final class Dictation: ObservableObject {
         guard phase == .listening else { return nil }
         phase = .working   // first, so a second key press cannot finish the same recording twice
         locked = false
-        level = 0
+        meter.level = 0
         let url = await recorder.stop()
         defer { Recorder.remove(url) }
         guard !Launch.sample else { phase = .idle; return store.library.liveTexts.first }

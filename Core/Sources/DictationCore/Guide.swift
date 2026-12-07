@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16.1"
+    public static let appVersion = "0.16.2"
     public static let date = "2 December 2026"
 
     // MARK: - How it works
@@ -192,6 +192,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16.2", date: "7 December 2026", items: [
+            "Mac, fixed — your Mac froze completely and had to be restarted. Cause: while you dictated, the app redrew its menu-bar microphone and the pill 20 times a second (to follow how loud you speak). macOS 26 passes every menu-bar redraw through Control Center, so each dictation sent it 250 to 500 updates a minute, until the Mac stopped answering.",
+            "Now the menu-bar microphone is redrawn only when it really changes (grey to red and back): 2 times per dictation instead of hundreds. The pill's sound bars move at most 8 times a second (was 20), and its window is moved only when its size or place really changes.",
+            "Also fixed: after each dictation, iCloud's progress reports made the app ask iCloud for the file again and read it twice — on every report. Now it reads at most once a second and asks iCloud only when the file is not up to date.",
+            "Nothing you see changes: same pill, same sound bars, same menu.",
+            "iPhone and iPad: the red ring around the Stop button follows your voice as before; only it redraws now, not the whole page.",
+        ]),
         Release(version: "0.16.1", date: "4 December 2026", items: [
             "Mac, your two asks about the pill after a dictation. Padding: the text area was always 230 points wide, so a short text left a wide empty gap before the Undo and Fix buttons. Now the pill is only as wide as the text (up to 230 points, as before for long texts).",
             "Colour: the pill was very black (11 % white); it is now a softer dark grey (20 % white). The see-through slider in Settings still works on top of it.",

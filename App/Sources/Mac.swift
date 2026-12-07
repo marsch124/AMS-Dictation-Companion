@@ -586,17 +586,19 @@ final class PillWindow {
             self.host = host
         }
         let size = host?.fittingSize ?? NSSize(width: 200, height: 30)
+        var frame = panel.frame
         if dragStart == nil, let area = screenArea() {
             let anchor = PillPlace.anchor(in: area)
-            panel.setFrame(NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height), display: true)
+            frame = NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height)
         } else {
-            var frame = panel.frame
             frame.size = size
-            panel.setFrame(frame, display: true)
         }
+        // 0.16.2: the window is moved or brought forward only when something really changed — before, every redraw
+        // (up to 20 a second) asked the window server to place it again.
+        if frame != panel.frame { panel.setFrame(frame, display: true) }
         // How solid the pill is (Settings › Pill see-through); 1 = solid.
-        panel.alphaValue = PillLook.solidity
-        panel.orderFrontRegardless()
+        if panel.alphaValue != PillLook.solidity { panel.alphaValue = PillLook.solidity }
+        if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
     func hide() { panel?.orderOut(nil); dragStart = nil }
@@ -685,6 +687,12 @@ final class MacController: ObservableObject {
         watchers.append(dictation.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.redrawPill() }
         })
+        // 0.16.2: the sound level changes 20 times a second; the pill's bars follow it at most 8 times a second.
+        watchers.append(dictation.meter.objectWillChange
+            .throttle(for: .milliseconds(125), scheduler: DispatchQueue.main, latest: true)
+            .sink { [weak self] in
+                DispatchQueue.main.async { if self?.pillState == .listening { self?.redrawPill() } }
+            })
     }
 
     func setStartsAtLogin(_ on: Bool) {

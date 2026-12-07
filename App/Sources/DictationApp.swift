@@ -121,7 +121,12 @@ struct MenuBarMark: View {
 /// Drawn into one picture because a menu-bar label shows only a single image. Black-and-white (follows day and night),
 /// red while it listens.
 enum MenuBarIcon {
-    static func image(listening: Bool) -> NSImage {
+    /// 0.16.2: drawn once and kept — a new picture on every redraw made macOS replace the menu-bar icon each time.
+    private static let idle = draw(listening: false)
+    private static let busy = draw(listening: true)
+    static func image(listening: Bool) -> NSImage { listening ? busy : idle }
+
+    private static func draw(listening: Bool) -> NSImage {
         let size = NSSize(width: 18, height: 16)
         let image = NSImage(size: size, flipped: false) { _ in
             let colour: NSColor = listening ? .systemRed : .black

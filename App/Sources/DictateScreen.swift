@@ -166,7 +166,7 @@ struct DictateScreen: View {
             ZStack {
                 Circle().fill(dictation.isListening ? Color.red : colour)
                 if dictation.isListening {
-                    Circle().strokeBorder(.white.opacity(0.55), lineWidth: 3 + 7 * CGFloat(dictation.level))
+                    LevelRing(meter: dictation.meter)
                     Image(systemName: "stop.fill").font(.title2).foregroundStyle(.white)
                 } else if dictation.phase == .working {
                     ProgressView().tint(.white)
@@ -240,5 +240,14 @@ struct DictateScreen: View {
         #else
         UIPasteboard.general.string = words
         #endif
+    }
+}
+
+
+/// 0.16.2: the ring that follows the voice — the only part that redraws with the sound level.
+private struct LevelRing: View {
+    @ObservedObject var meter: LevelMeter
+    var body: some View {
+        Circle().strokeBorder(.white.opacity(0.55), lineWidth: 3 + 7 * CGFloat(meter.level))
     }
 }
