@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16.2"
-    public static let date = "2 December 2026"
+    public static let appVersion = "0.16.3"
+    public static let date = "7 December 2026"
 
     // MARK: - How it works
 
@@ -65,7 +65,7 @@ public enum Guide {
             "After each dictation the pill stays 6 seconds with a green tick and \"Typed in\".",
             "Above it, the newest line you typed shows; tap a word there to fix it.",
             "Its back-arrow button (⌃⌥Z) Undo removes the text just typed, until you press any key; with the clipboard there is no Undo.",
-            "Next to Undo is a pencil button with ⌃⌥F: Fix a word. Or tap a word in the text.",
+            "Next to Undo is a pencil button with ⌃⌥Ä: Fix a word. Or tap a word in the text.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
         ]),
@@ -109,7 +109,7 @@ public enum Guide {
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
         Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
-            "Tap a word in the pill, or press the keys ⌃⌥F, for 6 seconds after a dictation. (Undo: ⌃⌥Z.)",
+            "Tap a word in the pill, or press the keys ⌃⌥Ä, for 6 seconds after a dictation. (Undo: ⌃⌥Z.)",
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
@@ -164,7 +164,7 @@ public enum Guide {
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
         Sign(mark: "Back arrow with ⌃⌥Z in the pill", meaning: "Undo: removes the text just typed."),
-        Sign(mark: "Pencil with ⌃⌥F in the pill", meaning: "Fix a word: opens Fix last dictation."),
+        Sign(mark: "Pencil with ⌃⌥Ä in the pill", meaning: "Fix a word: opens Fix last dictation."),
         Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
         Sign(mark: "Blue chip in the pill", meaning: "The style (for example Polite); click it for the next style, also while you hold the key."),
         Sign(mark: "Purple chip in the pill", meaning: "The language (AUTO, EN, SV or DE); tap it to choose English, Svenska or Deutsch from a small menu, also while you hold the key."),
@@ -192,6 +192,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16.3", date: "7 December 2026", items: [
+            "Mac, bug you found: pressing ⌃⌥F in the pill after a dictation did two things at once. Cause: ⌃⌥F was \"Fix a word\" here and also \"Capture full screen\" in your other app AMS Hand Over, so one press opened Fix and took a picture of the screen. Before: Fix a word = ⌃⌥F. Now: Fix a word = ⌃⌥Ä, the key to the right of Ö on the Swedish keyboard (on a British keyboard, the same key is the apostrophe key).",
+            "Undo is still ⌃⌥Z. Hand Over keeps ⌃⌥F for Capture full screen. Tapping a word in the pill still opens Fix, and the keys still work only while the pill shows after a dictation (6 seconds).",
+            "The pencil button in the pill now shows ⌃⌥Ä; How it works and Signs in this app say the same.",
+            "Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.16.2", date: "7 December 2026", items: [
             "Mac, fixed — your Mac froze completely and had to be restarted. Cause: while you dictated, the app redrew its menu-bar microphone and the pill 20 times a second (to follow how loud you speak). macOS 26 passes every menu-bar redraw through Control Center, so each dictation sent it 250 to 500 updates a minute, until the Mac stopped answering.",
             "Now the menu-bar microphone is redrawn only when it really changes (grey to red and back): 2 times per dictation instead of hundreds. The pill's sound bars move at most 8 times a second (was 20), and its window is moved only when its size or place really changes.",

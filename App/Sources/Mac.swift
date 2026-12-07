@@ -134,7 +134,7 @@ final class KeyTap {
         if event.getIntegerValueField(.eventSourceUserData) == Inserter.marker { return }   // our own typing (0.5)
         let code = event.getIntegerValueField(.keyboardEventKeycode)
         if type == .keyDown {
-            // 0.8: ⌃⌥ + a letter — the pill's own shortcuts (Z = Undo, F = Fix a word).
+            // 0.8: ⌃⌥ + a letter — the pill's own shortcuts (Z = Undo; Ä = Fix a word since 0.16.3, was F). See PillKeys.
             let f = event.flags
             if f.contains(.maskControl), f.contains(.maskAlternate), !f.contains(.maskCommand), !f.contains(.maskShift) {
                 onEvent?(.combo(code)); return
@@ -326,21 +326,21 @@ struct PillView: View {
                         Button(action: onUndo) {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.uturn.backward")
-                                Text("⌃⌥Z").foregroundStyle(.white.opacity(0.55))
+                                Text(PillKeys.undoLabel).foregroundStyle(.white.opacity(0.55))
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(PillFrameStyle()).help("Undo (⌃⌥Z)")
+                        .buttonStyle(PillFrameStyle()).help("Undo (\(PillKeys.undoLabel))")
                         .accessibilityLabel("Undo").accessibilityIdentifier("pill.undo")
                     }
                     Button(action: onFix) {
                         HStack(spacing: 4) {
                             Image(systemName: "pencil")
-                            Text("⌃⌥F").foregroundStyle(.white.opacity(0.55))
+                            Text(PillKeys.fixLabel).foregroundStyle(.white.opacity(0.55))
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PillFrameStyle()).help("Fix a word (⌃⌥F)")
+                    .buttonStyle(PillFrameStyle()).help("Fix a word (\(PillKeys.fixLabel))")
                     .accessibilityLabel("Fix a word").accessibilityIdentifier("pill.fix")
                 }
                 .font(.caption)
@@ -711,9 +711,9 @@ final class MacController: ObservableObject {
             perform(gesture.handle(down ? .down : .up, at: now))
         case .key(let code):
             // 0.5: a key pressed after a dictation means the owner typed on — Undo would delete the wrong letters.
-            // 0.15.4: the pill's own keys (⌃⌥Z, ⌃⌥F) are not "typing on": before, opening Fix with ⌃⌥F wiped what Save needs to mend the text.
+            // 0.15.4: the pill's own keys (PillKeys: ⌃⌥Z, ⌃⌥Ä) are not "typing on": before, opening Fix by key wiped what Save needs to mend the text.
             let flags = NSEvent.modifierFlags
-            let pillKey: Bool = { if case .done = pillState { return flags.contains(.control) && flags.contains(.option) && (code == 6 || code == 3) } else { return false } }()
+            let pillKey: Bool = { if case .done = pillState { return flags.contains(.control) && flags.contains(.option) && PillKeys.isPillKey(code) } else { return false } }()
             if !pillKey {
                 if !NSApp.isActive, !gesture.isListening { fixableCount = 0 }
                 if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
@@ -723,7 +723,7 @@ final class MacController: ObservableObject {
         case .combo(let code):
             // Only while the pill offers the buttons (the 6 seconds after a dictation).
             guard case .done = pillState else { return }
-            if code == 6, undoCount > 0 { undoLast() } else if code == 3 { showFix() }
+            if code == PillKeys.undo, undoCount > 0 { undoLast() } else if code == PillKeys.fix { showFix() }
         case .shift:
             if dictation.isListening { dictation.style = dictation.style.next }
         case .control:
