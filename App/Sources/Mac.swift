@@ -212,6 +212,56 @@ enum Inserter {
     }
 }
 
+/// 0.16.5: mends the dictated text where it really is. Reads the box you are writing in (Accessibility), finds the
+/// last place the dictated text stands, selects exactly that, and types over it. Nothing is typed unless the
+/// selection is confirmed, so it never writes into the wrong place.
+enum TextMender {
+    static func replace(_ old: String, with new: String) -> Bool {
+        select(old) { $0 } && Inserter.insert(new)
+    }
+
+    static func append(_ extra: String, after old: String) -> Bool {
+        select(old) { NSRange(location: $0.location + $0.length, length: 0) } && Inserter.insert(extra)
+    }
+
+    private static func select(_ old: String, _ pick: (NSRange) -> NSRange) -> Bool {
+        let needle = old.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty, AXIsProcessTrusted(), let element = focusedElement() else { return false }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
+              let text = value as? String else { return false }
+        let found = (text as NSString).range(of: needle, options: .backwards)
+        guard found.location != NSNotFound else { return false }
+        let want = pick(found)
+        var range = CFRange(location: want.location, length: want.length)
+        guard let ax = AXValueCreate(.cfRange, &range),
+              AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, ax) == .success else { return false }
+        usleep(60_000)
+        // Only type when the box confirms the selection.
+        var now: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &now) == .success,
+              let now, CFGetTypeID(now) == AXValueGetTypeID() else { return false }
+        var got = CFRange()
+        guard AXValueGetValue(now as! AXValue, .cfRange, &got) else { return false }
+        return got.location == range.location && got.length == range.length
+    }
+
+    /// The text box that has the keyboard in the front app. Apps built on Chrome (Electron) show their boxes only
+    /// after being asked once (`AXManualAccessibility`).
+    private static func focusedElement() -> AXUIElement? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        var focused: CFTypeRef?
+        if AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) != .success {
+            usleep(100_000)   // Chrome-based apps build their tree on the first ask
+            guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success else { return nil }
+        }
+        guard let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        return (focused as! AXUIElement)
+    }
+}
+
 /// What the pill shows.
 enum PillState: Equatable {
     case listening, working
@@ -656,7 +706,11 @@ final class MacController: ObservableObject {
     /// 0.13: the typed text can still be mended in place: its length, and which record it is. Ends when a key is pressed in another app.
     private var fixableCount = 0
     private var fixableEntry: UUID?
-    var canFixTyped: Bool { fixableCount > 0 && fixableEntry != nil && fixableEntry == store.library.liveTexts.first?.id }
+    /// 0.16.5: Save may try to mend whenever there is a last dictation: `TextMender` looks for it in the box you are
+    /// writing in, so a key pressed since no longer blocks it. Before, any key anywhere (or a new start) blocked it silently.
+    var canFixTyped: Bool { store.library.liveTexts.first != nil }
+    /// The old way (0.13): delete the letters just typed and type again — only while nothing was typed since.
+    private func canRetype(_ id: UUID) -> Bool { fixableCount > 0 && fixableEntry == id }
     let live = LiveWords()
 
     init(dictation: Dictation, store: Store) {
@@ -841,47 +895,65 @@ final class MacController: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { Inserter.deleteBack(count) }
     }
 
-    /// 0.13: Save in the Fix window also mends the typed text: the app goes back to the app you were in, deletes the
-    /// letters it typed and types the corrected text. Only while nothing was typed elsewhere since (`canFixTyped`).
+    /// 0.13: Save in the Fix window also mends the typed text. 0.16.5: first it looks for the dictated text in the box
+    /// you are writing in (Accessibility) and types the corrected text over it there; only if that box cannot be read
+    /// does it fall back to deleting the letters it typed (only while nothing was typed since).
     func fixTyped(newText: String) {
-        guard canFixTyped, var entry = store.library.liveTexts.first else { return }
-        let space = fixableCount > entry.text.count ? " " : ""
+        guard var entry = store.library.liveTexts.first else { return }
+        let old = entry.text
+        let retype = canRetype(entry.id)
+        let space = retype && fixableCount > old.count ? " " : ""
         entry.text = newText
         store.add(entry)
-        let typed = space + newText
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
-            // Reviewer: if the owner typed meanwhile, or this app still has the keyboard, change nothing in their app.
-            guard self.fixableCount > 0, !NSApp.isActive else {
-                self.showFor(4, .note("Saved. The text could not be changed"))
+            guard !NSApp.isActive else { self.showFor(5, .note("Word saved. Click into your text and try again")); return }
+            if TextMender.replace(old, with: newText) {
+                self.fixableCount = 0
+                self.undoCount = 0
+                self.showFor(5, .done("Corrected"))
+                return
+            }
+            guard retype, self.fixableCount > 0 else {
+                self.showFor(6, .note("Word saved. Your text was not found — change it by hand"))
                 return
             }
             let count = self.fixableCount
             Inserter.deleteBack(count)
+            let typed = space + newText
             let ok = Inserter.insert(typed)
             self.fixableCount = ok ? typed.count : 0
             self.undoCount = self.fixableCount
-            self.showFor(6, .done(ok ? "Typed in" : "Copied — press ⌘V"))
+            self.showFor(6, .done(ok ? "Corrected" : "Copied — press ⌘V"))
         }
     }
 
-    /// 0.15.5: Fix with no word picked: the typed words go to the end of the text just dictated (same guards as `fixTyped`).
+    /// 0.15.5: Fix with no word picked: the typed words go to the end of the text just dictated (same way as `fixTyped`).
     func appendTyped(_ extra: String) {
-        guard canFixTyped, var entry = store.library.liveTexts.first else { return }
-        let space = entry.text.hasSuffix(" ") || entry.text.hasSuffix("\n") ? "" : " "
+        guard var entry = store.library.liveTexts.first else { return }
+        let old = entry.text
+        let retype = canRetype(entry.id)
+        let space = old.hasSuffix(" ") || old.hasSuffix("\n") ? "" : " "
         entry.text += space + extra
         store.add(entry)
         let typed = space + extra
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
-            guard self.fixableCount > 0, !NSApp.isActive else {
-                self.showFor(4, .note("Saved. The text could not be changed"))
+            guard !NSApp.isActive else { self.showFor(5, .note("Saved. Click into your text and try again")); return }
+            if TextMender.append(typed, after: old) {
+                self.fixableCount = 0
+                self.undoCount = 0
+                self.showFor(5, .done("Added"))
+                return
+            }
+            guard retype, self.fixableCount > 0 else {
+                self.showFor(6, .note("Saved. Your text was not found — add it by hand"))
                 return
             }
             let ok = Inserter.insert(typed)
             self.fixableCount = ok ? self.fixableCount + typed.count : 0
             self.undoCount = self.fixableCount
-            self.showFor(6, .done(ok ? "Typed in" : "Copied — press ⌘V"))
+            self.showFor(6, .done(ok ? "Added" : "Copied — press ⌘V"))
         }
     }
 

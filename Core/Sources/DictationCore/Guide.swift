@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16.4"
+    public static let appVersion = "0.16.5"
     public static let date = "8 December 2026"
 
     // MARK: - How it works
@@ -113,7 +113,7 @@ public enum Guide {
             "Or choose Fix last dictation… in the menu bar menu; it is grey until you have dictated something.",
             "A small window shows your last text, each word as a button.",
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
-            "Type the right spelling in the box Right spelling and press Save. The word in the text you just typed changes too, if you have not moved your cursor.",
+            "Type the right spelling in the box Right spelling and press Save. The word in the text you just typed changes too, in the box you dictated into.",
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
             "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
             "The pill then says Saved to My words and the word, for 3 seconds.",
@@ -192,6 +192,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16.5", date: "8 December 2026", items: [
+            "Mac, bug you found: Save in Fix last dictation did not always change the text. Before: Save corrected the text you dictated only if you had pressed no key anywhere since the dictation; otherwise it only saved the word to My words and the text in your app stayed wrong, with no word about it. Now: Save looks for the dictated sentence in the box you are writing in (the Mac asks the app through Accessibility), selects it and types the corrected text over it. It works even after you typed elsewhere, clicked around or waited.",
+            "Mac: if that box cannot be read, Save falls back to the old way: it deletes the letters it typed and types the text again, only when nothing was typed since.",
+            "Mac: if the text cannot be found, the pill now says \u{201C}Word saved. Your text was not found \u{2014} change it by hand\u{201D}. Before, it stayed silent. The word is still saved to My words.",
+            "Mac: after a successful fix the pill says \u{201C}Corrected\u{201D} (before: \u{201C}Typed in\u{201D}); when Save added words at the end of the text it says \u{201C}Added\u{201D}.",
+            "Mac: the hint lines in the Fix window now say \u{201C}the box you dictated into\u{201D} (before: \u{201C}keep your cursor where it is\u{201D}).",
+            "How it works: the part Fix a word now says Save corrects the text in the box you dictated into. Nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.16.4", date: "8 December 2026", items: [
             "New: How it works starts with a line, \u{201C}Course: learn it with a practice screen\u{201D}, that opens this app\u{2019}s course in the browser \u{2014} a practice screen where you try every part without touching your own dictations. On Mac, iPhone and iPad.",
             "Behind the scenes: the pill\u{2019}s keys are marked so a weekly check of your apps can spot two apps using the same key. Nothing you see or press changes.",

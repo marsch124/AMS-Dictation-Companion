@@ -109,11 +109,11 @@ struct FixLastWindow: View {
                     .accessibilityIdentifier("fixLast.right")
                 SpellNote(text: right, language: last?.language.localeID ?? "en-GB") { right = $0 }
                 Text(inserting
-                     ? "Enter adds what you type \(fit == .before ? "before" : "after") the picked word in the text you just typed (keep your cursor where it is). It is not added to My words."
+                     ? "Enter adds what you type \(fit == .before ? "before" : "after") the picked word in the box you dictated into. It is not added to My words."
                      : appendsText
-                     ? "Nothing picked: Enter adds what you type to the end of the text you just typed. Pick a word first to change that word instead."
+                     ? "Nothing picked: Enter adds what you type to the end of the text you dictated. Pick a word first to change that word instead."
                      : mendsText
-                     ? "Save puts the right word into the text you just typed (keep your cursor where it is), and into My words so the mistake is fixed from your next dictation on."
+                     ? "Save changes the word in the box you dictated into, and adds it to My words so the mistake is fixed from your next dictation on."
                      : !selected.isEmpty ? "The text you typed stays as it is (you typed on after it, or dictated again). Save only teaches My words, so the mistake is fixed from your next dictation on."
                      : "It goes into My words. With a word picked, the mistake is fixed from your next dictation on; with none picked, a name or word you type is just added.")
                     .font(.caption).foregroundStyle(.secondary)
