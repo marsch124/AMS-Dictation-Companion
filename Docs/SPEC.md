@@ -117,7 +117,7 @@ Bundle id `com.schabbauer.AMSDictationCompanion`. One multiplatform target (iPho
 - Mac (0.3): Settings opens from the menu bar menu ("Settings…"); there is no Dock icon.
 - Row "My words" in "Languages on this device": "Learned (N words)" or "No words yet"; while English or German still waits for its dictation pack, it adds "— Deutsch after its update".
 - Mac: section "Whisper (Mac)" with switch "Use Whisper"; states "Not on this Mac — about 1.6 GB, fetched once when you turn it on", "Downloading… 42 %" (Cancel), "Preparing… the first time this takes about 10 minutes", "Ready" (green tick, Remove Whisper), "On this Mac, switched off" (Remove Whisper), "Could not download" / "Could not start Whisper" (orange dot, Try again).
-- How it works has a part "Signs in this app".
+- How it works has a part "Signs in this app". Its first line (0.16.4, `guide-course`, "Course: learn it with a practice screen") opens https://claude.ai/artifact/KULR5iqrVBfvJPSjp8M489 in the browser.
 
 ## 12. Colours of the parts
 Dictate blue, Texts purple, My words orange, Short phrases green, Styles pink, Settings indigo. Never teal.

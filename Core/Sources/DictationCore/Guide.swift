@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16.3"
-    public static let date = "7 December 2026"
+    public static let appVersion = "0.16.4"
+    public static let date = "8 December 2026"
 
     // MARK: - How it works
 
@@ -192,6 +192,10 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.16.4", date: "8 December 2026", items: [
+            "New: How it works starts with a line, \u{201C}Course: learn it with a practice screen\u{201D}, that opens this app\u{2019}s course in the browser \u{2014} a practice screen where you try every part without touching your own dictations. On Mac, iPhone and iPad.",
+            "Behind the scenes: the pill\u{2019}s keys are marked so a weekly check of your apps can spot two apps using the same key. Nothing you see or press changes.",
+        ]),
         Release(version: "0.16.3", date: "7 December 2026", items: [
             "Mac, bug you found: pressing ⌃⌥F in the pill after a dictation did two things at once. Cause: ⌃⌥F was \"Fix a word\" here and also \"Capture full screen\" in your other app AMS Hand Over, so one press opened Fix and took a picture of the screen. Before: Fix a word = ⌃⌥F. Now: Fix a word = ⌃⌥Ä, the key to the right of Ö on the Swedish keyboard (on a British keyboard, the same key is the apostrophe key).",
             "Undo is still ⌃⌥Z. Hand Over keeps ⌃⌥F for Capture full screen. Tapping a word in the pill still opens Fix, and the keys still work only while the pill shows after a dictation (6 seconds).",

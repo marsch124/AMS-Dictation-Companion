@@ -30,6 +30,10 @@ struct HowItWorksView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Link("Course: learn it with a practice screen", destination: URL(string: "https://claude.ai/artifact/KULR5iqrVBfvJPSjp8M489")!)
+                    .font(.headline)
+                    .foregroundStyle(.blue)
+                    .accessibilityIdentifier("guide-course")
                 ForEach(Guide.parts) { part in
                     VStack(alignment: .leading, spacing: 5) {
                         PartHeading(text: part.title, colour: .blue)
