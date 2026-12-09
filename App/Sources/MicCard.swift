@@ -1,6 +1,9 @@
 import SwiftUI
 import AVFoundation
 import DictationCore
+#if os(macOS)
+import CoreAudio
+#endif
 
 /// 0.17, his ask "a mic test, like AMS Mic Check": records 2 seconds with the microphone Dictation uses,
 /// plays it back, and says what it heard. The recording is removed right after.
@@ -108,16 +111,19 @@ struct MicCard: View {
     static let colour = Color.orange
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             PartHeading(text: "Microphone", colour: MicCard.colour)
             #if os(macOS)
-            MicList()
+            MicList(withNote: false)
+            MicVolumeRow()
             #else
             HStack(spacing: 8) {
                 Image(systemName: "mic").foregroundStyle(MicCard.colour)
                 Text("Speaks into: \(MicCard.phoneInputName)")
             }
             #endif
+            // 0.17.1: result and button on one row, so the page fits without scrolling.
+            HStack(spacing: 10) {
             levelRow
             Button {
                 if test.isRunning { test.stop(); return }
@@ -130,12 +136,13 @@ struct MicCard: View {
             } label: {
                 Label(test.isRunning ? "Stop" : "Sound check, 2 seconds",
                       systemImage: test.isRunning ? "stop.fill" : "waveform")
-                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(MainButtonStyle(colour: .green))
+            .fixedSize()
             .accessibilityIdentifier("micTest.button")
+            }
         }
-        .padding(12)
+        .padding(10)
         .background(MicCard.colour.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("micCard")
@@ -166,7 +173,7 @@ struct MicCard: View {
                 Text(why)
             case .idle:
                 Image(systemName: "mic").foregroundStyle(.secondary)
-                Text(refusal ?? "Records 2 seconds, plays them back, and says what it heard.")
+                Text(refusal ?? "Records 2 s, plays it back, says what it heard.")
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -219,6 +226,8 @@ private struct LevelBar: View {
 #if os(macOS)
 /// 0.17: every microphone on the Mac, with a tick on the one Dictation listens with. Tap a row to choose it.
 struct MicList: View {
+    /// The AirPods note: shown in Settings; left out on the Dictate page so it fits one screen (0.17.1).
+    var withNote = true
     @AppStorage("microphone") private var choice = MicChoice.builtIn.rawValue
     @AppStorage(MicChoice.chosenKey) private var chosenID = ""
     @State private var mics: [Row] = []
@@ -229,7 +238,7 @@ struct MicList: View {
 
     var body: some View {
         let using = Launch.sample ? "own" : Recorder.device(for: MicChoice(rawValue: choice) ?? .builtIn)?.uniqueID
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             row(title: "As in the Mac's Sound settings", detail: systemName,
                 symbol: "gearshape", ticked: choice == MicChoice.system.rawValue, id: "system") {
                 choice = MicChoice.system.rawValue
@@ -246,9 +255,10 @@ struct MicList: View {
                     }
                 }
             }
-            Text("Headsets like AirPods need about 3 seconds to switch on: the first words can be lost. The Mac's own microphone starts at once.")
+            if withNote {
+                Text("AirPods need about 3 s to switch on and lose the first words; the Mac's own and USB microphones start at once.")
                 .font(.footnote).foregroundStyle(.secondary)
-                .padding(.top, 2)
+            }
         }
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in reload() }
@@ -288,12 +298,101 @@ struct MicList: View {
                 if !detail.isEmpty { Text("· " + detail).foregroundStyle(.secondary).lineLimit(1) }
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 3)
+            .padding(.vertical, 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(ticked ? .isSelected : [])
         .accessibilityIdentifier("mic." + id)
+    }
+}
+#endif
+
+#if os(macOS)
+/// 0.17.1, his ask: the input volume of the microphone Dictation uses (the Mac's own setting, as in Mic Check).
+enum MicVolume {
+    static func deviceID(uid: String) -> AudioDeviceID? {
+        var id = AudioDeviceID(0)
+        var cfUID = uid as CFString
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        let status = withUnsafeMutablePointer(to: &cfUID) { uidPointer in
+            AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                       UInt32(MemoryLayout<CFString>.size), uidPointer, &size, &id)
+        }
+        return status == noErr && id != 0 ? id : nil
+    }
+
+    /// The elements that carry a volume: the main one, else each of the first two channels.
+    private static func elements(_ device: AudioDeviceID) -> [UInt32] {
+        for list in [[kAudioObjectPropertyElementMain], [1, 2]] {
+            let found = list.filter { element in
+                var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
+                                                         mScope: kAudioDevicePropertyScopeInput, mElement: element)
+                var settable: DarwinBoolean = false
+                return AudioObjectHasProperty(device, &address)
+                    && AudioObjectIsPropertySettable(device, &address, &settable) == noErr && settable.boolValue
+            }
+            if !found.isEmpty { return found }
+        }
+        return []
+    }
+
+    /// 0…1, or nil when this microphone has no volume the Mac lets us change.
+    static func get(_ device: AudioDeviceID) -> Float? {
+        guard let element = elements(device).first else { return nil }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
+                                                 mScope: kAudioDevicePropertyScopeInput, mElement: element)
+        var value = Float32(0)
+        var size = UInt32(MemoryLayout<Float32>.size)
+        return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr ? value : nil
+    }
+
+    static func set(_ device: AudioDeviceID, _ value: Float) {
+        var level = Float32(max(0, min(1, value)))
+        for element in elements(device) {
+            var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
+                                                     mScope: kAudioDevicePropertyScopeInput, mElement: element)
+            AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &level)
+        }
+    }
+}
+
+struct MicVolumeRow: View {
+    @AppStorage("microphone") private var choice = MicChoice.builtIn.rawValue
+    @AppStorage(MicChoice.chosenKey) private var chosenID = ""
+    @State private var device: AudioDeviceID?
+    @State private var volume: Float = 0.6
+    @State private var settable = true
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "mic").foregroundStyle(MicCard.colour).frame(width: 20)
+            if settable {
+                Slider(value: Binding(get: { volume }, set: { volume = $0; if let device { MicVolume.set(device, $0) } }),
+                       in: 0...1)
+                    .tint(MicCard.colour)
+                    .accessibilityIdentifier("micVolume")
+                Text("\(Int((volume * 100).rounded())) %").monospacedDigit().frame(width: 44, alignment: .trailing)
+            } else {
+                Text("This microphone sets its own volume.").font(.subheadline).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+        }
+        .onAppear(perform: reload)
+        .onChange(of: choice) { _, _ in reload() }
+        .onChange(of: chosenID) { _, _ in reload() }
+    }
+
+    private func reload() {
+        if Launch.sample { volume = 0.6; settable = true; device = nil; return }
+        guard let uid = Recorder.device(for: MicChoice(rawValue: choice) ?? .builtIn)?.uniqueID,
+              let id = MicVolume.deviceID(uid: uid), let value = MicVolume.get(id) else {
+            device = nil; settable = false; return
+        }
+        device = id; volume = value; settable = true
     }
 }
 #endif

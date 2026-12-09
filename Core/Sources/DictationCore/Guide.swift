@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.17"
+    public static let appVersion = "0.17.1"
     public static let date = "9 December 2026"
 
     // MARK: - How it works
@@ -76,10 +76,11 @@ public enum Guide {
             "The microphone keyboard (next part) dictates inside other apps.",
         ]),
         Part(key: "microphone", title: "Microphone", picture: "guide-mic", lines: [
-            "The page Dictate has a card Microphone, above Or dictate here.",
+            "The page Dictate has a card Microphone, below Or dictate here.",
             "On the Mac it lists every microphone, and a first row As in the Mac's Sound settings.",
             "A tick marks the microphone Dictation listens with; tap a row to choose another one.",
             "It is the same choice as in Settings.",
+            "On the Mac the slider sets the microphone's volume; other apps hear the same level.",
             "The Mac's own microphone stays the default.",
             "Headsets like AirPods need about 3 seconds to switch on, so the first words can be lost.",
             "On iPhone and iPad the card says Speaks into, with the name of the microphone in use.",
@@ -208,6 +209,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.17.1", date: "9 December 2026", items: [
+            "Changed, your ask: the page Dictate fits one window, no scrolling. Before: the text box was about 6 lines tall and you had to scroll down to the Microphone card. Now: the text box is 2 lines tall.",
+            "Changed: the microphone button is smaller (52 points, was 76), and Copy and Share sit on its row, at the right (were a full row of their own below the box).",
+            "Changed: the card In any app is tighter: 2 lines of words instead of 3 above the pill.",
+            "Changed: the Microphone card now sits below Or dictate here (in 0.17 it was above). Sound check sits next to its result line.",
+            "New, your ask: a microphone volume slider in the Microphone card (Mac), as in AMS Mic Check. It sets the Mac's input volume for the microphone Dictation uses, so other apps hear the same level. A microphone that sets its own volume says so.",
+            "Changed: the note about AirPods losing the first words now shows only in Settings, to save room on the page.",
+        ]),
         Release(version: "0.17", date: "9 December 2026", items: [
             "New, your ask (a mic test like AMS Mic Check): the page Dictate has a card Microphone, with an orange heading, above Or dictate here.",
             "Mac: the card lists every microphone on the Mac, plus a first row As in the Mac's Sound settings with the name it uses now. A tick marks the one Dictation listens with; tap a row to choose it.",

@@ -347,3 +347,10 @@ Microphone card and sound check (his ask: "a mic test, like AMS Mic Check").
 - Verdicts (by the loudest moment): "Heard you clearly" (green tick) when loud enough; "Very quiet — speak closer to the microphone" (orange) under -45 dB; "No sound — is the microphone muted, or the wrong one?" (red cross) under -70 dB, the same limit dictation already uses for its "No sound" message.
 - The sound check cannot run while dictating: it says "Finish dictating first".
 - Guide (`Guide.swift`): version 0.17, date 9 December 2026; How it works gets the part "Microphone" (picture name `guide-mic`, to be taken) and the Mac part's microphone line points to it; Signs gets the tick by a microphone and the three verdict marks; What's new 0.17.
+
+
+## 0.17.1 (9 December 2026)
+- Dictate page fits one window (860 × 600 points) without scrolling: page spacing 10 (was 14), padding 12; mic button 52 pt (was 76); text box fixed 40 pt (was min 130); Copy and Share moved onto the mic row (natural width); "In any app" card spacing 4, the pill caption merged into the second line; the "Everything happens on this device" line removed from the page (still in How it works).
+- Microphone card sits below "Or dictate here"; sound check button sits right of the result line (`fixedSize`); list rows padding 1.
+- `MicList(withNote:)`: the AirPods note shows in Settings only.
+- `MicVolumeRow` (Mac): slider 0–100 % = `kAudioDevicePropertyVolumeScalar`, input scope, of the device `Recorder.device()` resolves (main element, else channels 1–2, only when settable). Otherwise "This microphone sets its own volume." Re-read when the choice changes. `-sample` shows 60 %.
