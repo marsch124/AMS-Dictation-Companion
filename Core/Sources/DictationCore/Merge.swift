@@ -33,11 +33,19 @@ func mergeRecords<T: Stamped>(_ a: [T], _ b: [T]) -> [T] {
     return order.compactMap { byID[$0] }
 }
 
+/// 0.18: words merge like every record, but the "fixed" count is the higher of both sides — counting never
+/// changes `changed`, so it can never undo a spelling edit made on another device.
+func mergeWords(_ a: [Word], _ b: [Word]) -> [Word] {
+    var most: [UUID: Int] = [:]
+    for w in a + b { most[w.id] = max(most[w.id] ?? 0, w.fixed) }
+    return mergeRecords(a, b).map { var w = $0; w.fixed = most[w.id] ?? w.fixed; return w }
+}
+
 public extension Library {
     /// Two libraries as one. Never loses a record; the same result whichever is `self`.
     func merged(with other: Library) -> Library {
         Library(formatVersion: max(formatVersion, other.formatVersion),
-                words: mergeRecords(words, other.words),
+                words: mergeWords(words, other.words),
                 phrases: mergeRecords(phrases, other.phrases),
                 appStyles: mergeRecords(appStyles, other.appStyles),
                 texts: mergeRecords(texts, other.texts))

@@ -369,3 +369,8 @@ Fix a word asks before it teaches an everyday word; the pill says what was learn
 - Storage: the counter lives with the word in the My words list; entries saved without it read as 0.
 - Guide: version 0.18, 9 December 2026; How it works parts Fix a word (choice, pill note) and My words (counts); Signs: nothing added (the count is words, no new mark); What's new 0.18.
 - Not changed: iPhone and iPad dictation, the pill's other states, keys (⌃⌥Ä Fix, ⌃⌥Z Undo).
+
+## 0.18.1 (9 December 2026)
+- The `fixed` count no longer sets `changed`; `mergeWords` keeps the newest record and the higher `fixed` of both sides (data test `FixCountMergeTests`).
+- "Always" resets to "Just this time" on every new pick and every new dictation.
+- Just this time with an unchangeable word: pill note "Could not change that word — change it by hand".

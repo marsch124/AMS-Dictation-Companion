@@ -965,7 +965,7 @@ final class MacController: ObservableObject {
     }
 
     /// The pill in a state for some seconds, then gone (unless something newer is showing by then).
-    private func showFor(_ seconds: Double, _ state: PillState) {
+    func showFor(_ seconds: Double, _ state: PillState) {
         setPill(state)
         pillTimer?.cancel()
         let work = DispatchWorkItem { [weak self] in

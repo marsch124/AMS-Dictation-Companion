@@ -116,8 +116,7 @@ final class Store: ObservableObject {
         change { lib in
             for id in ids {
                 guard let i = lib.words.firstIndex(where: { $0.id == id }) else { continue }
-                lib.words[i].fixed += 1
-                lib.words[i].changed = .stamp
+                lib.words[i].fixed += 1   // 0.18 review: no new stamp — the merge keeps the higher count
             }
         }
     }

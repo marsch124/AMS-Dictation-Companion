@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.18"
+    public static let appVersion = "0.18.1"
     public static let date = "9 December 2026"
 
     // MARK: - How it works
@@ -215,6 +215,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.18.1", date: "9 December 2026", items: [
+            "Fixed: counting fixes on one device could undo a word you had just changed on another device. Now the count never touches your edits, and the higher count of both devices is kept.",
+            "Fixed: after you chose Always once, the next everyday word started on Always too. Every new pick now starts on Just this time.",
+            "Fixed: if a word cannot be changed in your text, the pill now says so instead of doing nothing.",
+        ]),
         Release(version: "0.18", date: "9 December 2026", items: [
             "New, your ask: Fix a word (\u{2303}\u{2325}\u{00C4}, Change it) asks before it teaches the app an everyday word. Before: every fix was added to My words, so a one-time slip such as there for their made the app change every there from then on. Now: when the wrong words are all ordinary dictionary words, the window shows \u{201C}there\u{201D} is an everyday word, with two choices: Just this time and Always.",
             "Just this time is the first choice. It corrects only the text in the box you dictated into; nothing goes into My words, so later dictations are not touched.",

@@ -158,7 +158,7 @@ struct FixLastWindow: View {
         .padding(14)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
-        .onChange(of: last?.id) { _, _ in selected = []; right = "" }
+        .onChange(of: last?.id) { _, _ in selected = []; right = ""; always = false }
         .onAppear {
             if let pick, tokens.indices.contains(pick) { selected = [pick] }
             // Pictures: `-fixDemo` shows a word already picked and the right spelling typed (invented sample text).
@@ -170,6 +170,7 @@ struct FixLastWindow: View {
     }
 
     private func toggle(_ index: Int) {
+        always = false   // 0.18: every new pick starts on "Just this time"
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
         if selected.isEmpty { fit = .change }
         right = fit == .change ? misheard : ""
@@ -202,6 +203,8 @@ struct FixLastWindow: View {
             if let mended = WordLearning.corrected(text: last?.text ?? "", selected: selected, right: right) {
                 AppModel.shared.mac.fixTyped(newText: mended)
                 close()
+            } else {
+                AppModel.shared.mac.showFor(5, .note("Could not change that word — change it by hand"))
             }
             return
         }
