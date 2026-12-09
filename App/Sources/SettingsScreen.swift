@@ -32,12 +32,12 @@ struct SettingsScreen: View {
                     Text("If the emoji list opens when you press the Globe key: in System Settings › Keyboard, set the Globe key to Do Nothing.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Picker("Microphone", selection: $microphone) {
-                    ForEach(MicChoice.allCases) { Text($0.name).tag($0.rawValue) }
+                // 0.17: the same list as on the Dictate page (was a menu with two choices).
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Microphone")
+                    MicList()
                 }
                 .accessibilityIdentifier("settings.microphone")
-                Text(microphoneNote)
-                    .font(.footnote).foregroundStyle(.secondary)
                 // 0.4.5, his ask: the pill a little see-through so the text below shows.
                 HStack {
                     Text("Pill see-through")
@@ -239,19 +239,10 @@ struct SettingsScreen: View {
             .accessibilityIdentifier("settings.whisper.remove")
     }
 
-    @AppStorage("microphone") private var microphone = MicChoice.builtIn.rawValue
     #if os(macOS)
     @AppStorage(PillLook.key) private var pillSeeThrough = PillLook.standard
     #endif
 
-    /// Which microphone is really used, and why the Mac's own one is the default.
-    private var microphoneNote: String {
-        let name = Recorder.device(for: MicChoice(rawValue: microphone) ?? .builtIn)?.localizedName ?? "none found"
-        if microphone == MicChoice.builtIn.rawValue {
-            return "Now: \(name). It starts at once; AirPods and other headsets need about 3 seconds to switch on, and the first words get lost."
-        }
-        return "Now: \(name). A headset needs about 3 seconds to switch on: wait a moment before you speak."
-    }
     #endif
 
     @State private var opened = false

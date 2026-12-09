@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.16.5"
-    public static let date = "8 December 2026"
+    public static let appVersion = "0.17"
+    public static let date = "9 December 2026"
 
     // MARK: - How it works
 
@@ -34,7 +34,7 @@ public enum Guide {
             "The hold key starts as the Globe key; Settings can change it to Right Option, Right Command or Right Control.",
             "Tap the key twice to lock it on for a long text; tap once more to stop.",
             "Press Escape to cancel.",
-            "It listens with the Mac's own microphone; in Settings › Microphone you can choose the one from the Mac's Sound settings instead.",
+            "It listens with the Mac's own microphone unless you choose another one; the part Microphone shows how.",
             "The app lives in the menu bar only, with no Dock icon.",
             "Its window opens from the menu: Open AMS Dictation Companion, or Texts, or Settings….",
             "Opening the app again from Alfred, Finder or Spotlight opens its window.",
@@ -74,6 +74,18 @@ public enum Guide {
             "Tap it to start and tap it again to stop.",
             "The text appears below, with Copy and Share.",
             "The microphone keyboard (next part) dictates inside other apps.",
+        ]),
+        Part(key: "microphone", title: "Microphone", picture: "guide-mic", lines: [
+            "The page Dictate has a card Microphone, above Or dictate here.",
+            "On the Mac it lists every microphone, and a first row As in the Mac's Sound settings.",
+            "A tick marks the microphone Dictation listens with; tap a row to choose another one.",
+            "It is the same choice as in Settings.",
+            "The Mac's own microphone stays the default.",
+            "Headsets like AirPods need about 3 seconds to switch on, so the first words can be lost.",
+            "On iPhone and iPad the card says Speaks into, with the name of the microphone in use.",
+            "Sound check, 2 seconds records you, plays it back, then says how it heard you.",
+            "While it runs the button reads Stop; nothing is kept.",
+            "It cannot run while you dictate; it says Finish dictating first.",
         ]),
         Part(key: "keyboard", title: "Keyboard (iPhone and iPad)", picture: "guide-keyboard", lines: [
             "Turn it on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation, then tap it and turn on Allow Full Access.",
@@ -178,6 +190,10 @@ public enum Guide {
         Sign(mark: "Orange mark under Right spelling", meaning: "The dictionary does not know it; check it or tap a suggestion."),
         Sign(mark: "Blue microphone on the keyboard", meaning: "Tap to dictate in AMS Dictation."),
         Sign(mark: "Green tick \"Ready — go back\"", meaning: "The text waits for the keyboard."),
+        Sign(mark: "Tick by a microphone in the Microphone card", meaning: "The microphone Dictation listens with."),
+        Sign(mark: "Green tick \"Heard you clearly\" after a sound check", meaning: "The microphone is loud enough."),
+        Sign(mark: "Orange \"Very quiet\" after a sound check", meaning: "Speak closer to the microphone."),
+        Sign(mark: "Red cross \"No sound\" after a sound check", meaning: "The microphone is muted, or it is the wrong one."),
         Sign(mark: "No sound — is the microphone muted?", meaning: "The recording was silent; check the microphone."),
     ]
 
@@ -192,6 +208,18 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.17", date: "9 December 2026", items: [
+            "New, your ask (a mic test like AMS Mic Check): the page Dictate has a card Microphone, with an orange heading, above Or dictate here.",
+            "Mac: the card lists every microphone on the Mac, plus a first row As in the Mac's Sound settings with the name it uses now. A tick marks the one Dictation listens with; tap a row to choose it.",
+            "Mac: this is the same choice as in Settings. Before: Settings had a menu with 2 options (the Mac's own, or As in Sound settings). Now: Settings shows the same list of every microphone, plus As in Sound settings.",
+            "Mac: the Mac's own microphone stays the default. A line says headsets like AirPods need about 3 seconds to switch on, so the first words can be lost.",
+            "iPhone and iPad: the card shows Speaks into, with the name of the microphone in use. There is no list.",
+            "New button Sound check, 2 seconds (green): it records 2 seconds with the chosen microphone while a bar moves with your voice, plays it back through the speakers or headphones, then gives a verdict. While it runs the button reads Stop and stops it. Nothing is kept; the recording is removed right after.",
+            "Verdicts: Heard you clearly (green tick) when it is loud enough; Very quiet \u{2014} speak closer to the microphone (orange) when the loudest moment stays under -45 dB; No sound \u{2014} is the microphone muted, or the wrong one? (red cross) when it stays under -70 dB, the same limit dictation already uses for its No sound message.",
+            "The sound check cannot run while you dictate; it says Finish dictating first.",
+            "Why: before, Dictation used its own microphone choice (by default the Mac's own), while Mic Check shows the Mac's general choice, so Mic Check could look fine while Dictation heard nothing. Now you test the exact microphone Dictation uses.",
+            "How it works: new part Microphone; the Mac part points to it. Signs in this app: new tick by a microphone and the three verdict marks.",
+        ]),
         Release(version: "0.16.5", date: "8 December 2026", items: [
             "Mac, bug you found: Save in Fix last dictation did not always change the text. Before: Save corrected the text you dictated only if you had pressed no key anywhere since the dictation; otherwise it only saved the word to My words and the text in your app stayed wrong, with no word about it. Now: Save looks for the dictated sentence in the box you are writing in (the Mac asks the app through Accessibility), selects it and types the corrected text over it. It works even after you typed elsewhere, clicked around or waited.",
             "Mac: if that box cannot be read, Save falls back to the old way: it deletes the letters it typed and types the text again, only when nothing was typed since.",

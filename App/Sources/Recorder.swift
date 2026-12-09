@@ -13,11 +13,15 @@ enum MicChoice: String, CaseIterable, Identifiable {
     case builtIn
     /// Whatever the Mac's Sound settings use (for example AirPods, which need about 3 seconds to switch on).
     case system
+    /// 0.17: one microphone picked by hand on the Dictate page or in Settings (its id in `chosenKey`).
+    case device
     var id: String { rawValue }
+    static let chosenKey = "microphoneDevice"
     var name: String {
         switch self {
         case .builtIn: return "The Mac's own microphone"
         case .system: return "As in the Mac's Sound settings"
+        case .device: return "A microphone picked by hand"
         }
     }
     static var current: MicChoice {
@@ -67,14 +71,27 @@ final class Recorder: NSObject {
     private var finished: CheckedContinuation<Void, Never>?
     private let lock = NSLock()
 
-    /// The microphone for this choice; the Mac's own one when it cannot be found.
+    /// 0.17: every microphone the Mac offers, the Mac's own first.
+    static func microphones() -> [AVCaptureDevice] {
+        var seen = Set<String>()
+        return AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified)
+            .devices
+            .filter { seen.insert($0.uniqueID).inserted }
+            .sorted { isBuiltIn($0) && !isBuiltIn($1) }
+    }
+
+    static func isBuiltIn(_ device: AVCaptureDevice) -> Bool {
+        device.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBuiltIn)
+    }
+
+    /// The microphone for this choice (rule: `MicPick.resolve`); the Mac's own one when a picked one is gone.
     static func device(for choice: MicChoice = .current) -> AVCaptureDevice? {
-        let builtIn = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified)
-            .devices.first { $0.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBuiltIn) }
-        switch choice {
-        case .builtIn: return builtIn ?? AVCaptureDevice.default(for: .audio)
-        case .system: return AVCaptureDevice.default(for: .audio) ?? builtIn
-        }
+        let all = microphones()
+        let mics = all.map { MicPick.Mic(id: $0.uniqueID, name: $0.localizedName, isBuiltIn: isBuiltIn($0)) }
+        let id = MicPick.resolve(choice: choice.rawValue,
+                                 chosenID: UserDefaults.standard.string(forKey: MicChoice.chosenKey),
+                                 mics: mics, systemID: AVCaptureDevice.default(for: .audio)?.uniqueID)
+        return all.first { $0.uniqueID == id } ?? AVCaptureDevice.default(for: .audio)
     }
     #else
     private var recorder: AVAudioRecorder?

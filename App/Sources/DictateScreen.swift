@@ -20,9 +20,15 @@ struct DictateScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 #if os(macOS)
-                macCard
+                if !(Launch.sample && Launch.args.contains("-micCard")) { macCard }
                 #endif
-                here
+                // `-micCard` (with `-sample`): only the Microphone card, for its guide picture.
+                if Launch.sample, Launch.args.contains("-micCard") {
+                    MicCard()
+                } else {
+                    here
+                    MicCard()
+                }
             }
             .padding(14)
             .frame(maxWidth: 640, alignment: .leading)
