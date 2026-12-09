@@ -33,6 +33,19 @@ public enum WordLearning {
         return Word(text: right, heardAs: addsHeard ? [wrong] : [])
     }
 
+    /// 0.18: ask "Just this time / Always" before learning, when every misheard word is an everyday word
+    /// (`isKnown` = the Mac's dictionary knows it). Learning "there" → "their" would change every right "there" too.
+    public static func needsAsking(wrong: String, isKnown: (String) -> Bool) -> Bool {
+        let parts = tokens(wrong).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
+        return !parts.isEmpty && parts.allSatisfy(isKnown)
+    }
+
+    /// 0.18: the pill's word after a correction.
+    public static func pillText(learned: String?) -> String {
+        guard let learned, !learned.isEmpty else { return "Corrected" }
+        return "Corrected — learned " + learned
+    }
+
     /// 0.13: the text with the clicked words replaced by the right spelling (punctuation, spaces and line breaks stay).
     /// Nil when nothing valid is picked.
     public static func corrected(text: String, selected: Set<Int>, right: String) -> String? {

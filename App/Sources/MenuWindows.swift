@@ -44,6 +44,8 @@ struct FixLastWindow: View {
     /// 0.16: with a word picked: change it, or add words before / after it.
     enum Fit: String, CaseIterable { case change = "Change it", before = "Add before it", after = "Add after it" }
     @State private var fit: Fit = .change
+    /// 0.18: for an everyday word: false = just this time (only the text is changed), true = always (My words).
+    @State private var always = false
     /// 0.12: the window stays open after Save for a second word; these are the words saved so far.
     @State private var saved: [String] = []
     @FocusState private var typing: Bool
@@ -56,9 +58,16 @@ struct FixLastWindow: View {
     private var canSave: Bool {
         guard !right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         // Adding next to a word changes the typed text only, so it needs the text to be reachable.
+        if onlyThisTime { return AppModel.shared.mac.canFixTyped }
         return fit == .change || selected.isEmpty || AppModel.shared.mac.canFixTyped
     }
     private var inserting: Bool { !selected.isEmpty && fit != .change }
+    /// 0.18: the picked words are everyday words, so Save asks "Just this time" or "Always".
+    private var everyday: Bool {
+        !selected.isEmpty && fit == .change
+            && WordLearning.needsAsking(wrong: misheard) { SpellNote.isKnown($0, language: last?.language.localeID ?? "en-GB") }
+    }
+    private var onlyThisTime: Bool { everyday && !always }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -97,6 +106,22 @@ struct FixLastWindow: View {
                     Text(misheard.isEmpty ? "— (nothing picked: a new word)" : misheard)
                         .accessibilityIdentifier("fixLast.heard")
                 }
+                }
+                if everyday {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("“\(misheard)” is an everyday word. Learn it?")
+                            .font(.caption.weight(.medium)).foregroundStyle(.orange)
+                        Picker("", selection: $always) {
+                            Text("Just this time").tag(false)
+                            Text("Always").tag(true)
+                        }
+                        .pickerStyle(.segmented).labelsHidden()
+                        .accessibilityIdentifier("fixLast.always")
+                        Text(always ? "Every “\(misheard)” you dictate becomes what you type — even where it was right."
+                                    : "Only this text is corrected. Nothing goes into My words.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .accessibilityIdentifier("fixLast.everyday")
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -173,13 +198,20 @@ struct FixLastWindow: View {
                 return
             }
         }
+        if onlyThisTime {
+            if let mended = WordLearning.corrected(text: last?.text ?? "", selected: selected, right: right) {
+                AppModel.shared.mac.fixTyped(newText: mended)
+                close()
+            }
+            return
+        }
         guard let word = WordLearning.learn(wrong: misheard, right: right, words: store.library.liveWords) else { return }
         // 0.13: with a word picked, the text you just typed is corrected too (the window closes so you are back in your app).
         let mended = mendsText ? WordLearning.corrected(text: last?.text ?? "", selected: selected, right: right) : nil
         store.save(word)
         NotificationCenter.default.post(name: .wordSavedFromPanel, object: word.text)
         if let mended {
-            AppModel.shared.mac.fixTyped(newText: mended)
+            AppModel.shared.mac.fixTyped(newText: mended, learned: word.text)
             close()
             return
         }
@@ -187,6 +219,7 @@ struct FixLastWindow: View {
         if !saved.contains(word.text) { saved.append(word.text) }
         selected = []
         right = ""
+        always = false
         typing = false
     }
 }
@@ -194,6 +227,12 @@ struct FixLastWindow: View {
 /// The dictionary check under "Right spelling" (0.6): the Mac's own dictionary says whether the typed word is
 /// spelled right, and offers up to four spellings to tap. A name the dictionary does not know can still be saved.
 struct SpellNote: View {
+    /// 0.18: true when the Mac's dictionary knows this one word.
+    static func isKnown(_ word: String, language: String) -> Bool {
+        let checker = NSSpellChecker.shared
+        let lang = checker.availableLanguages.first { $0.hasPrefix(String(language.prefix(2))) } ?? language
+        return checker.checkSpelling(of: word, startingAt: 0, language: lang, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+    }
     var text: String
     var language: String
     var pick: (String) -> Void

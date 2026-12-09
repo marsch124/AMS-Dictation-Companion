@@ -280,6 +280,7 @@ final class Dictation: ObservableObject {
         // 2. Tidy by rule, 3. tidy with the writing help (when the style asks for it), 4. short phrases last.
         let phrases = store.library.livePhrases
         let usedStyle = style
+        store.countFixes(Rules.fixes(in: best.text, words: words))
         var text = Rules.tidy(best.text, language: best.language, words: words, removeFillers: usedStyle != .asSpoken)
         // Tidied is done by the rules alone: Apple's writing help took 4–10 seconds on his Mac (1 Dec 2026),
         // and the listening already sets commas and full stops. Only Short, Polite and Notes use it (0.1.5).

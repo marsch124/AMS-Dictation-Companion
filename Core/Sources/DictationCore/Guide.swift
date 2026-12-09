@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.17.1"
+    public static let appVersion = "0.18"
     public static let date = "9 December 2026"
 
     // MARK: - How it works
@@ -119,6 +119,8 @@ public enum Guide {
             "A short phrase is a short name that gives you a long text.",
             "Say \"my address\" and your whole address is written.",
             "A new or changed word counts from your next dictation on.",
+            "Under each word the page says how often it fixed a dictation, for example Fixed 12 times.",
+            "The count starts at 0.18; words from before show it after their next fix.",
             "On the Mac two quick ways wait in the menu bar menu: Add word… and Fix last dictation….",
         ]),
         Part(key: "fix", title: "Fix a word", picture: "guide-mac-fix", lines: [
@@ -128,8 +130,12 @@ public enum Guide {
             "Click the word that went wrong; click its neighbour too when one word was written as two.",
             "Type the right spelling in the box Right spelling and press Save. The word in the text you just typed changes too, in the box you dictated into.",
             "Under the box the Mac's dictionary says In the dictionary, or Not in the dictionary with spellings to tap (Did you mean).",
-            "The app adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
-            "The pill then says Saved to My words and the word, for 3 seconds.",
+            "When the wrong words are all everyday dictionary words (such as there for their), the window says \u{201C}there\u{201D} is an everyday word and asks Just this time or Always.",
+            "Just this time is the first choice: only the text in your box is corrected, and nothing goes into My words.",
+            "Always adds it to My words, with the wrong one under Heard as, and fixes it from the next dictation on.",
+            "A name or an unusual word is added without asking.",
+            "The pill says Corrected and the word it learned, for example Corrected \u{2014} learned Lindqvist, or only Corrected when it was just this time.",
+            "The line Saved to My words in the window stays as it was.",
             "The window stays open for a second word: the picked words and the Right spelling box are cleared, a green line says Saved to My words with the words so far, and the heading says Saved. Click another word, or press Done.",
             "Before any save, Cancel (or Escape) closes the window; after a save the button is called Done.",
             "For a word that is not in the text, such as a name, pick nothing, type it in Right spelling and press Save: it is just added to My words.",
@@ -209,6 +215,16 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.18", date: "9 December 2026", items: [
+            "New, your ask: Fix a word (\u{2303}\u{2325}\u{00C4}, Change it) asks before it teaches the app an everyday word. Before: every fix was added to My words, so a one-time slip such as there for their made the app change every there from then on. Now: when the wrong words are all ordinary dictionary words, the window shows \u{201C}there\u{201D} is an everyday word, with two choices: Just this time and Always.",
+            "Just this time is the first choice. It corrects only the text in the box you dictated into; nothing goes into My words, so later dictations are not touched.",
+            "Always does what every fix did before: the right spelling goes into My words, with the wrong one under Heard as, and later dictations are corrected too.",
+            "Names and unusual words, for example Lindqvist or Kjellberg, are not everyday words, so they are learned at once without asking, as before.",
+            "Changed: the pill now says what was learned. Before: after a fix it said only Corrected. Now: Corrected \u{2014} learned Lindqvist when a word was added to My words, and just Corrected when it was only this time. The line Saved to My words in the Fix window is unchanged.",
+            "New: My words shows how often each word has fixed a dictation, for example Fixed 12 times under the word. The count starts at 0.18, so older words begin at 0 and grow from now on. When a Heard as spelling is swapped for the right word, it counts once per dictation, however many times it appears in the text.",
+            "Mac only; nothing changes on iPhone and iPad, except that the My words page shows the counts.",
+            "How it works: the parts Fix a word and My words describe the choice, the pill note and the counts. Signs in this app: nothing new, because the count is words, not a mark.",
+        ]),
         Release(version: "0.17.1", date: "9 December 2026", items: [
             "Changed, your ask: the page Dictate fits one window, no scrolling. Before: the text box was about 6 lines tall and you had to scroll down to the Microphone card. Now: the text box is 2 lines tall.",
             "Changed: the microphone button is smaller (52 points, was 76), and Copy and Share sit on its row, at the right (were a full row of their own below the box).",

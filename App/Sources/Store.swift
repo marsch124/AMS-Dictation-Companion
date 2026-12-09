@@ -110,6 +110,17 @@ final class Store: ObservableObject {
     // MARK: Changes the screens make
 
     func save(_ word: Word) { var w = word; w.changed = .stamp; w.removed = false; change { $0.words = upsert($0.words, w) } }
+    /// 0.18: one more fixed dictation for each of these words ("Fixed 12 times" on My words).
+    func countFixes(_ ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        change { lib in
+            for id in ids {
+                guard let i = lib.words.firstIndex(where: { $0.id == id }) else { continue }
+                lib.words[i].fixed += 1
+                lib.words[i].changed = .stamp
+            }
+        }
+    }
     func remove(_ word: Word) { var w = word; w.changed = .stamp; w.removed = true; change { $0.words = upsert($0.words, w) } }
     func save(_ phrase: Phrase) { var p = phrase; p.changed = .stamp; p.removed = false; change { $0.phrases = upsert($0.phrases, p) } }
     func remove(_ phrase: Phrase) { var p = phrase; p.changed = .stamp; p.removed = true; change { $0.phrases = upsert($0.phrases, p) } }

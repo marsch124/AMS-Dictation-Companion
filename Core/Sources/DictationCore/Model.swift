@@ -88,8 +88,20 @@ public struct Word: Identifiable, Codable, Equatable, Sendable {
     public var heardAs: [String]
     public var changed: Date
     public var removed: Bool
-    public init(id: UUID = UUID(), text: String, heardAs: [String] = [], changed: Date = Date(), removed: Bool = false) {
-        self.id = id; self.text = text; self.heardAs = heardAs; self.changed = changed; self.removed = removed
+    /// 0.18: how many dictations this word has fixed (a "heard as" spelling swapped for it). Older files have none.
+    public var fixed: Int
+    public init(id: UUID = UUID(), text: String, heardAs: [String] = [], changed: Date = Date(), removed: Bool = false, fixed: Int = 0) {
+        self.id = id; self.text = text; self.heardAs = heardAs; self.changed = changed; self.removed = removed; self.fixed = fixed
+    }
+    enum CodingKeys: String, CodingKey { case id, text, heardAs, changed, removed, fixed }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        text = try c.decode(String.self, forKey: .text)
+        heardAs = try c.decodeIfPresent([String].self, forKey: .heardAs) ?? []
+        changed = try c.decode(Date.self, forKey: .changed)
+        removed = try c.decodeIfPresent(Bool.self, forKey: .removed) ?? false
+        fixed = try c.decodeIfPresent(Int.self, forKey: .fixed) ?? 0
     }
 }
 

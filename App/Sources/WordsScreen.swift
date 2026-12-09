@@ -29,6 +29,11 @@ struct WordsScreen: View {
                                 Text("Heard as: " + word.heardAs.joined(separator: ", "))
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
+                            if word.fixed > 0 {
+                                Text(word.fixed == 1 ? "Fixed 1 time" : "Fixed \(word.fixed) times")
+                                    .font(.caption).foregroundStyle(Part.words.colour)
+                                    .accessibilityIdentifier("wordsList.fixed")
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())

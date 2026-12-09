@@ -898,7 +898,7 @@ final class MacController: ObservableObject {
     /// 0.13: Save in the Fix window also mends the typed text. 0.16.5: first it looks for the dictated text in the box
     /// you are writing in (Accessibility) and types the corrected text over it there; only if that box cannot be read
     /// does it fall back to deleting the letters it typed (only while nothing was typed since).
-    func fixTyped(newText: String) {
+    func fixTyped(newText: String, learned: String? = nil) {
         guard var entry = store.library.liveTexts.first else { return }
         let old = entry.text
         let retype = canRetype(entry.id)
@@ -911,11 +911,11 @@ final class MacController: ObservableObject {
             if TextMender.replace(old, with: newText) {
                 self.fixableCount = 0
                 self.undoCount = 0
-                self.showFor(5, .done("Corrected"))
+                self.showFor(5, .done(WordLearning.pillText(learned: learned)))
                 return
             }
             guard retype, self.fixableCount > 0 else {
-                self.showFor(6, .note("Word saved. Your text was not found — change it by hand"))
+                self.showFor(6, .note((learned.map { "Learned \($0). " } ?? "") + "Your text was not found — change it by hand"))
                 return
             }
             let count = self.fixableCount
@@ -924,7 +924,7 @@ final class MacController: ObservableObject {
             let ok = Inserter.insert(typed)
             self.fixableCount = ok ? typed.count : 0
             self.undoCount = self.fixableCount
-            self.showFor(6, .done(ok ? "Corrected" : "Copied — press ⌘V"))
+            self.showFor(6, .done(ok ? WordLearning.pillText(learned: learned) : "Copied — press ⌘V"))
         }
     }
 

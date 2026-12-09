@@ -97,6 +97,27 @@ public enum Rules {
         return out
     }
 
+    /// 0.18: which words this text gets fixed by — a word counts once when one of its "heard as" spellings
+    /// is in the text (the right spelling itself is not counted: nothing was wrong).
+    public static func fixes(in text: String, words: [Word]) -> Set<UUID> {
+        var hit: Set<UUID> = []
+        for word in words where !word.removed {
+            let right = word.text.trimmingCharacters(in: .whitespaces).lowercased()
+            for heard in word.heardAs {
+                let from = heard.trimmingCharacters(in: .whitespaces)
+                guard !from.isEmpty, from.lowercased() != right else { continue }
+                if containsWhole(from, in: text) { hit.insert(word.id); break }
+            }
+        }
+        return hit
+    }
+
+    static func containsWhole(_ part: String, in text: String) -> Bool {
+        let pattern = "(?i)(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: part) + "(?![\\p{L}\\p{N}])"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
+        return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
     /// "Short phrases": the short name becomes the long text.
     public static func expand(_ text: String, phrases: [Phrase]) -> String {
         var out = text
