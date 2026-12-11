@@ -392,3 +392,7 @@ Mac only: a separate small microphone pill while you dictate.
 - The list says at the top "Microphone — from the next dictation": the switch applies from the next dictation, not the running one.
 - Not changed: Settings › Microphone and the Microphone card on the Dictate page. iPhone and iPad.
 - Guide: version 0.19, 11 December 2026; How it works parts The pill and Microphone (2 lines each); Signs "Small round pill left of the pill" and "Orange microphone pill" (the orange pill means the picked microphone is missing, like the orange dot "Something is missing"); What's new 0.19.
+
+## 0.19.1 (11 December 2026)
+- Microphone pill see-through: background `Color(white: 0.2)` at 50 % (orange-brown at 75 %); the sign and text stay solid. Not tied to Settings › Pill see-through.
+- Its list: header "Switch microphone — from the next dictation", the microphones, a separator, then "Sound check… (opens after this dictation)" (`MicMenuTarget.soundCheck` → `.micCheckWanted`). MacController opens the page Dictate (router `.dictate` + `.openMainWindow`) at once when no pill shows, else when the pill goes away (`micCheckWanted`), so the keyboard never leaves the app the text is typed into.

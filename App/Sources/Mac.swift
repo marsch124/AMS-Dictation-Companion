@@ -750,6 +750,17 @@ final class MacController: ObservableObject {
         }
         announceSavedWords()
         watchMenus()
+        watchers.append(NotificationCenter.default.addObserver(forName: .micCheckWanted, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.pillState == nil {
+                    AppModel.shared.router.part = .dictate
+                    NotificationCenter.default.post(name: .openMainWindow, object: nil)
+                } else {
+                    self.micCheckWanted = true
+                }
+            }
+        })
         // 0.18.2: each app must ask Apple for its language packs again after an update, even when the Mac has them.
         // This used to happen only when a window opened — and on the Mac it rarely does — so the live words in the
         // pill found no pack and stayed empty until the end. Now it happens at every start.
@@ -1044,6 +1055,11 @@ final class MacController: ObservableObject {
             micInfo = nil
             micWide = false
         }
+        if state == nil, micCheckWanted {
+            micCheckWanted = false
+            AppModel.shared.router.part = .dictate
+            NotificationCenter.default.post(name: .openMainWindow, object: nil)
+        }
         redrawPill()
     }
 
@@ -1052,6 +1068,8 @@ final class MacController: ObservableObject {
     private var micInfo: MicPillInfo?
     private var micWide = false
     private var micRound = 0
+    /// 0.19.1: Sound check was picked in the microphone pill's list; the Dictate page opens when the pill goes away.
+    private var micCheckWanted = false
 
     private func redrawMicPill() {
         guard pillState == .listening, let micInfo, let beside = pill.frame else { micPill.hide(); return }

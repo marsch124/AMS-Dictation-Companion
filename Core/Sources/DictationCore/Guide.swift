@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.19"
+    public static let appVersion = "0.19.1"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -186,7 +186,7 @@ public enum Guide {
         Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
-        Sign(mark: "Small round pill left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch."),
+        Sign(mark: "Small round pill left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch, or for a sound check."),
         Sign(mark: "Orange microphone pill", meaning: "Not the microphone you picked; yours is not connected."),
         Sign(mark: "Back arrow with ⌃⌥Z in the pill", meaning: "Undo: removes the text just typed."),
         Sign(mark: "Pencil with ⌃⌥Ä in the pill", meaning: "Fix a word: opens Fix last dictation."),
@@ -221,6 +221,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.19.1", date: "11 December 2026", items: [
+            "Changed (Mac), your ask: the small microphone pill is see-through, so it stays quiet beside the pill. Its sign stays solid; orange stays a little stronger.",
+            "New, your ask: its list has a Sound check line at the bottom. Pick it and the page Dictate opens with the Microphone card as soon as this dictation is over.",
+            "It waits for the end of the dictation, so the keyboard stays with the app your text goes into.",
+            "The top of the list now says: Switch microphone \u{2014} from the next dictation.",
+        ]),
         Release(version: "0.19", date: "11 December 2026", items: [
             "New (Mac), your ask: a small microphone pill while you dictate. It floats just left of the pill, only while the app listens. The pill itself is unchanged.",
             "It shows the sign of the microphone kind: a laptop for the Mac's own microphone, headphones for Bluetooth such as AirPods, a microphone for any other (USB, a DJI receiver). Dark grey like the pill, with a white sign.",

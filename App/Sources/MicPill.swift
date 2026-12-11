@@ -46,7 +46,8 @@ struct MicPillView: View {
             .foregroundStyle(info.notYourPick ? MicPillView.warningText : .white)
             .padding(.horizontal, named ? 10 : 0)
             .frame(width: named ? nil : 32, height: 32)
-            .background(info.notYourPick ? MicPillView.warningBack : Color(white: 0.2), in: Capsule())
+            // 0.19.1, his ask: see-through, so it stays quiet beside the pill; the sign itself stays solid.
+            .background((info.notYourPick ? MicPillView.warningBack : Color(white: 0.2)).opacity(info.notYourPick ? 0.75 : 0.5), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
             .contentShape(Capsule())
         }
@@ -97,10 +98,10 @@ final class MicPillWindow {
     func showMenu() {
         guard let host else { return }
         let menu = NSMenu()
-        let head = NSMenuItem(title: "Microphone — from the next dictation", action: nil, keyEquivalent: "")
-        head.isEnabled = false
-        menu.addItem(head)
         let used = Recorder.device()?.uniqueID
+        let switchHead = NSMenuItem(title: "Switch microphone — from the next dictation", action: nil, keyEquivalent: "")
+        switchHead.isEnabled = false
+        menu.addItem(switchHead)
         for mic in Recorder.microphones() {
             let item = NSMenuItem(title: mic.localizedName, action: #selector(MicMenuTarget.pick(_:)), keyEquivalent: "")
             item.target = target
@@ -109,12 +110,27 @@ final class MicPillWindow {
             item.state = mic.uniqueID == used ? .on : .off
             menu.addItem(item)
         }
+        menu.addItem(.separator())
+        let check = NSMenuItem(title: "Sound check… (opens after this dictation)", action: #selector(MicMenuTarget.soundCheck(_:)), keyEquivalent: "")
+        check.target = target
+        check.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)
+        menu.addItem(check)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: host.bounds.height + 4), in: host)
     }
 }
 
+extension Notification.Name {
+    static let micCheckWanted = Notification.Name("AMSDictationMicCheckWanted")
+}
+
 /// Stores a microphone picked in the small pill's list — the same keys the Microphone card uses.
 final class MicMenuTarget: NSObject {
+    /// 0.19.1: the Microphone card (with its 2-second sound check) opens once this dictation is over —
+    /// opening it at once would take the keyboard away from the app the text goes into.
+    @objc func soundCheck(_ item: NSMenuItem) {
+        NotificationCenter.default.post(name: .micCheckWanted, object: nil)
+    }
+
     @objc func pick(_ item: NSMenuItem) {
         guard let pair = item.representedObject as? [String], pair.count == 2 else { return }
         if pair[1] == "builtIn" {
