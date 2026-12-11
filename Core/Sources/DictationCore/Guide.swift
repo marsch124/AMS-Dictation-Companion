@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.20.1"
+    public static let appVersion = "0.20.2"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -91,6 +91,7 @@ public enum Guide {
             "Headsets like AirPods need about 3 seconds to switch on, so the first words can be lost.",
             "On iPhone and iPad the card says Speaks into, with the name of the microphone in use.",
             "Sound check, 2 seconds records you, plays it back, then says how it heard you.",
+            "On the Mac the small microphone pill's list has Sound check now: it stops the dictation and runs the check right in the pill.",
             "While it runs the button reads Stop; nothing is kept.",
             "It cannot run while you dictate; it says Finish dictating first.",
             "On the Mac, while you dictate, a small pill left of the pill shows the microphone in use.",
@@ -226,6 +227,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.20.2", date: "11 December 2026", items: [
+            "Mac, your find: Sound check in the microphone pill's list waited far too long, or seemed not to work. Before: it waited until the dictation was over and the pill had gone (6 seconds more), then opened the big window and ran the check there. Now: it starts at once, right in the pill, and no window opens.",
+            "The list line now reads Sound check now, 2 seconds — stops this dictation. Picking it throws the running dictation away; nothing is typed.",
+            "The pill then shows Sound check — say something (2 s) with the moving bars, then Playing it back…, then the verdict for 5 seconds: green tick Heard you clearly, orange Very quiet, or red No sound.",
+            "Holding the key for a new dictation during the check ends the check.",
+            "How it works: the part Microphone has a line on Sound check now in the pill. Signs in this app: nothing new, the same three verdict marks as on the Microphone card.",
+        ]),
         Release(version: "0.20.1", date: "11 December 2026", items: [
             "Mac, your ask: the microphone pill shows its name again, small. Before (0.19.3): a round sign only, 22 points. Now: the sign and the short name (for example MacBook Pro mic) the whole time, still 22 points tall, the sign 12 points, the name in small type.",
             "Mac, your idea: the page Dictate shows the same orange Needs a look lines as the top of the menu-bar menu, at the very top of the page. Before: only the menu said what was missing.",

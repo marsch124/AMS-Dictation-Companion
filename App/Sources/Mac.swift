@@ -271,6 +271,10 @@ enum PillState: Equatable {
     case done(String)
     /// 0.3.2: macOS does not allow something yet; the button opens the right page of System Settings.
     case missing(Permission)
+    /// 0.20.2: the sound check, run right in the pill (picked in the microphone pill's list).
+    case check(CheckStep)
+
+    enum CheckStep: Equatable { case recording, playing, verdict(MicPick.Verdict) }
 
     /// Only a pill with a button takes clicks; otherwise clicks go through to the app below.
     var takesClicks: Bool {
@@ -351,6 +355,19 @@ struct PillView: View {
                 }
                 .font(.caption)
                 .fixedSize()
+            case .check(let step):
+                // 0.20.2: the sound check in the pill — 2 s recording, play back, verdict; no window opens.
+                switch step {
+                case .recording:
+                    LevelBars(level: level)
+                    Text("Sound check — say something (2 s)").font(.callout).foregroundStyle(.white)
+                case .playing:
+                    Image(systemName: "speaker.wave.2.fill").font(.callout).foregroundStyle(.blue)
+                    Text("Playing it back…").font(.callout).foregroundStyle(.white)
+                case .verdict(let verdict):
+                    Image(systemName: MicCard.symbol(verdict)).font(.callout).foregroundStyle(MicCard.tint(verdict))
+                    Text(verdict.words).font(.callout).foregroundStyle(.white)
+                }
             case .working:
                 ProgressView().controlSize(.small).colorScheme(.dark)
                 Text("Writing…").font(.callout).foregroundStyle(.white)
@@ -723,15 +740,16 @@ final class MacController: ObservableObject {
         }
         announceSavedWords()
         watchMenus()
+        // 0.20.2, his find: Sound check waited until the dictation and the pill were over, then opened the big
+        // window — far too long, or it seemed not to work. Now it runs at once, in the pill.
         watchers.append(NotificationCenter.default.addObserver(forName: .micCheckWanted, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                if self.pillState == nil {
-                    self.openMicCheck()
-                } else {
-                    self.micCheckWanted = true
-                }
-            }
+            MainActor.assumeIsolated { self?.soundCheckInPill() }
+        })
+        watchers.append(soundCheck.$phase.sink { [weak self] phase in
+            DispatchQueue.main.async { self?.followSoundCheck(phase) }
+        })
+        watchers.append(soundCheck.$level.sink { [weak self] _ in
+            DispatchQueue.main.async { if self?.pillState == .check(.recording) { self?.redrawPill() } }
         })
         // 0.18.2: each app must ask Apple for its language packs again after an update, even when the Mac has them.
         // This used to happen only when a window opened — and on the Mac it rarely does — so the live words in the
@@ -751,6 +769,35 @@ final class MacController: ObservableObject {
     }
 
     private var whisperReady: Bool { AppModel.shared.whisper.isReady }
+
+    /// 0.20.2: the sound check in the pill. A dictation that is running stops and is thrown away (the list says so).
+    private let soundCheck = MicTest()
+
+    private func soundCheckInPill() {
+        if dictation.isListening || pendingStart != nil {
+            listenLimit?.cancel()
+            listenLimit = nil
+            pendingStart?.cancel()
+            pendingStart = nil
+            live.stop()
+            gesture.timeUp()
+            dictation.cancel()
+        }
+        micCheckWanted = false
+        soundCheck.stop()
+        // A moment for the dictation's microphone to let go, then the check records.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.soundCheck.start() }
+    }
+
+    private func followSoundCheck(_ phase: MicTest.Phase) {
+        switch phase {
+        case .idle: break
+        case .recording: pillTimer?.cancel(); setPill(.check(.recording))
+        case .playing: setPill(.check(.playing))
+        case .done(let verdict): showFor(5, .check(.verdict(verdict)))
+        case .failed(let why): showFor(5, .note(why))
+        }
+    }
 
     /// 0.20: the start-up check (also every 3 seconds, so the dot goes away as soon as the thing is given).
     private func lookAgain() {
@@ -847,6 +894,7 @@ final class MacController: ObservableObject {
 
     private func beginListening() {
         pendingStart = nil
+        if soundCheck.isRunning { soundCheck.stop() }   // 0.20.2: a new dictation ends a sound check in the pill
         fixableCount = 0
         let front = NSWorkspace.shared.frontmostApplication
         let own = front?.bundleIdentifier == Bundle.main.bundleIdentifier
@@ -1131,7 +1179,7 @@ final class MacController: ObservableObject {
         guard !menuOpen else { return }
         guard let pillState else { pill.hide(); micPill.hide(); return }
         defer { redrawMicPill() }
-        pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
+        pill.show(PillView(state: pillState, level: pillState == .check(.recording) ? soundCheck.level : dictation.level, locked: dictation.locked,
                            language: dictation.language.short, style: dictation.style.name,
                            heard: live.tail, canUndo: undoCount > 0,
                            onFix: { [weak self] in self?.showFix() },

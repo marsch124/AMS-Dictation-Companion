@@ -112,7 +112,7 @@ final class MicPillWindow {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let check = NSMenuItem(title: "Sound check, 2 seconds — runs after this dictation", action: #selector(MicMenuTarget.soundCheck(_:)), keyEquivalent: "")
+        let check = NSMenuItem(title: "Sound check now, 2 seconds — stops this dictation", action: #selector(MicMenuTarget.soundCheck(_:)), keyEquivalent: "")
         check.target = target
         check.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)
         menu.addItem(check)
@@ -128,8 +128,7 @@ extension Notification.Name {
 
 /// Stores a microphone picked in the small pill's list — the same keys the Microphone card uses.
 final class MicMenuTarget: NSObject {
-    /// 0.19.1: the Microphone card (with its 2-second sound check) opens once this dictation is over —
-    /// opening it at once would take the keyboard away from the app the text goes into.
+    /// 0.20.2: the sound check runs at once, in the pill (the dictation stops); no window opens.
     @objc func soundCheck(_ item: NSMenuItem) {
         NotificationCenter.default.post(name: .micCheckWanted, object: nil)
     }

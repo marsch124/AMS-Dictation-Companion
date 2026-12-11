@@ -112,6 +112,8 @@ struct DictateScreen: View {
         case "working": return .working
         case "copied": return .note("Copied — press ⌘V")
         case "done": return .done("Typed in")
+        case "check": return .check(.recording)
+        case "checkdone": return .check(.verdict(.clear))
         case "missing": return .missing(.keys)
         default: return .listening
         }
