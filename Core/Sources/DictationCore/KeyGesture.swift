@@ -54,6 +54,16 @@ public struct KeyGesture: Sendable {
     }
     public var isLocked: Bool { if case .locked = state { return true } else { return false } }
 
+    /// 0.20: listening reached its time limit and was stopped by the app. A key still held waits to come up,
+    /// so letting go later does nothing.
+    public mutating func timeUp() {
+        switch state {
+        case .holding, .locked(keyIsDown: true): state = .spent
+        case .locked(keyIsDown: false): state = .idle
+        default: break
+        }
+    }
+
     /// Feed one event with its time (seconds, any steady clock). Returns what to do, in order.
     public mutating func handle(_ event: Event, at time: TimeInterval) -> [Action] {
         switch (state, event) {

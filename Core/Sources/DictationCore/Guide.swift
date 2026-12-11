@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.19.3"
+    public static let appVersion = "0.20"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -40,6 +40,9 @@ public enum Guide {
             "Opening the app again from Alfred, Finder or Spotlight opens its window.",
             "The window never opens by itself, not even when a permission is missing; the pill tells you instead.",
             "Its mark in the menu bar is a small microphone with a D at its foot.",
+            "If something is missing, the mark gets a small orange dot at its top right.",
+            "The menu then starts with an orange line \"Needs a look: …\", for example \"Needs a look: German is not on this Mac yet\"; click it to open Settings.",
+            "At every start, and again every few seconds, the app checks the microphone, the keys (Input Monitoring), typing (Accessibility) and your languages.",
             "If you cannot see it, it is hidden behind the camera notch or in a menu-bar tidying app.",
             "The menu under the microphone mark opens with a left or a right click.",
             "Its History lists your last 10 texts, newest first, with the time; a click types that text in again where your cursor is.",
@@ -50,8 +53,9 @@ public enum Guide {
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
             "While you speak, a small dark pill shows at the bottom of the screen, a quarter of the way in from the left, out of the way of text fields.",
             "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
-            "Drag the pill with the mouse to any place; it stays there next time.",
-            "Settings › Dictating › Pill place has the button Put back, which returns it to the standard place.",
+            "The pill cannot be dragged; it always sits at the bottom, a quarter of the screen in from the left, 14 points up.",
+            "After 5 minutes of listening, the app stops by itself and types the text; the pill says \"Typed in — stopped after 5 minutes\".",
+            "If Writing… takes too long, the app types the live words you saw and the pill says \"Took too long — typed the words seen while you spoke\".",
             "While you speak, two lines of live words show: the older line dim on top, the newest line bright below.",
             "New words roll in at the bottom line; the text is a quick preview and the finished text can differ.",
             "Before you say anything, the top line says Listening… and the bottom line shows the hint \"click or press: ⇧ style · ⌃ language\".",
@@ -79,7 +83,7 @@ public enum Guide {
         ]),
         Part(key: "microphone", title: "Microphone", picture: "guide-mic", lines: [
             "The page Dictate has a card Microphone, below Or dictate here.",
-            "On the Mac it lists every microphone, and a first row As in the Mac's Sound settings.",
+            "On the Mac it lists the real microphones only.",
             "A tick marks the microphone Dictation listens with; tap a row to choose another one.",
             "It is the same choice as in Settings.",
             "On the Mac the slider sets the microphone's volume; other apps hear the same level.",
@@ -186,6 +190,7 @@ public enum Guide {
         Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Orange dot at the top right of the menu-bar mark", meaning: "Something is missing; open the menu to see what."),
         Sign(mark: "Small round pill left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch, or for a sound check."),
         Sign(mark: "Orange microphone pill", meaning: "Not the microphone you picked; yours is not connected."),
         Sign(mark: "Back arrow with ⌃⌥Z in the pill", meaning: "Undo: removes the text just typed."),
@@ -221,6 +226,20 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.20", date: "11 December 2026", items: [
+            "New (Mac), Start-up check: at every start, and again every few seconds, the app checks 5 things: the microphone is allowed, a microphone is found, Input Monitoring (keys) is on, Accessibility (typing) is on, and your chosen languages are ready on this Mac.",
+            "If anything is missing, the menu-bar mark gets a small orange dot at its top right, and the menu under it starts with an orange line \"Needs a look: …\" (for example \"Needs a look: German is not on this Mac yet\"). Click the line and Settings opens.",
+            "Before: a missing thing showed only in the middle of a dictation, or as a 12-second note in the pill at the start. Now: the dot shows it at once; the 12-second note stays.",
+            "Removed (Mac): the microphone row As in the Mac's Sound settings, on the Dictate page (Microphone card) and in Settings › Microphone. It picked up AirPods, which switch on late and lose the first words.",
+            "If you had it chosen, the app now listens with the Mac's own microphone (the default). Before: a list with 1 extra row. Now: only the real microphones, a tick on the one in use; the small microphone pill shows it too.",
+            "Removed (Mac): dragging the pill, and Settings › Dictating › Pill place with its button Put back. It never worked well.",
+            "Now the pill always sits at the bottom, a quarter of the screen in from the left, 14 points up. A place saved by an old drag is forgotten.",
+            "New, never stuck: listening stops by itself after 5 minutes (300 seconds), also when the key is locked on, and the text is typed as usual. The pill says \"Typed in — stopped after 5 minutes\".",
+            "New: Writing… has a time limit too, 15 seconds plus a quarter of the recording's length (for example a 60-second recording waits 30 seconds). Before: the pill could stay on Writing… for a long time.",
+            "Past the limit the app stops waiting and types the live words the pill showed, with the note \"Took too long — typed the words seen while you spoke\". With no live words it says \"Took too long — please try again\".",
+            "For quality, not on screen: before every Mac release an automatic check records 2 seconds with the app's real recorder and stops the release unless more than 1.5 seconds were kept. It would have caught the 0.19.2 bug (0.002 seconds kept).",
+            "How it works: the parts The pill, Microphone and What it is have the new lines; Signs has the orange dot on the menu-bar mark.",
+        ]),
         Release(version: "0.19.3", date: "11 December 2026", items: [
             "Changed (Mac), your ask: the small microphone pill no longer shows the microphone's name for the first 1.5 seconds; it shows only its sign from the start.",
             "Smaller, your ask: the round pill is 22 points (was 32), the sign 12 points (was 17), the gap to the pill 4 points (was 6).",

@@ -240,7 +240,6 @@ struct MicList: View {
     @AppStorage("microphone") private var choice = MicChoice.builtIn.rawValue
     @AppStorage(MicChoice.chosenKey) private var chosenID = ""
     @State private var mics: [Row] = []
-    @State private var systemName = ""
 
     /// One microphone row; `-sample` shows invented names (guide pictures, public code).
     struct Row: Identifiable { let id: String; let name: String; let builtIn: Bool; let symbol: String }
@@ -248,14 +247,11 @@ struct MicList: View {
     var body: some View {
         let using = Launch.sample ? "own" : Recorder.device(for: MicChoice(rawValue: choice) ?? .builtIn)?.uniqueID
         VStack(alignment: .leading, spacing: 0) {
-            row(title: "As in the Mac's Sound settings", detail: systemName,
-                symbol: "gearshape", ticked: choice == MicChoice.system.rawValue, id: "system") {
-                choice = MicChoice.system.rawValue
-            }
+            // 0.20: the row "As in the Mac's Sound settings" is gone (it picked up AirPods: late start, lost first words).
             ForEach(mics) { mic in
                 row(title: mic.name, detail: mic.builtIn ? "the Mac's own" : "",
                     symbol: mic.symbol,
-                    ticked: choice != MicChoice.system.rawValue && using == mic.id, id: mic.id) {
+                    ticked: using == mic.id, id: mic.id) {
                     if mic.builtIn {
                         choice = MicChoice.builtIn.rawValue
                     } else {
@@ -280,13 +276,11 @@ struct MicList: View {
             mics = [Row(id: "own", name: "MacBook Pro Microphone", builtIn: true, symbol: "laptopcomputer"),
                     Row(id: "usb", name: "Studio Mic USB", builtIn: false, symbol: "mic"),
                     Row(id: "pods", name: "AirPods Pro", builtIn: false, symbol: "headphones")]
-            systemName = "AirPods Pro"
             return
         }
         mics = Recorder.microphones().map {
             Row(id: $0.uniqueID, name: $0.localizedName, builtIn: Recorder.isBuiltIn($0), symbol: Self.symbol($0))
         }
-        systemName = AVCaptureDevice.default(for: .audio)?.localizedName ?? ""
     }
 
     private static func symbol(_ mic: AVCaptureDevice) -> String { Recorder.symbol(mic) }

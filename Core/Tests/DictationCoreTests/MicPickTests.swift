@@ -8,12 +8,13 @@ final class MicPickTests: XCTestCase {
         let pods = MicPick.Mic(id: "pods", name: "AirPods Max", isBuiltIn: false)
         let mics = [own, pods]
         XCTAssertEqual(MicPick.resolve(choice: "builtIn", chosenID: nil, mics: mics, systemID: "pods"), "own")
-        XCTAssertEqual(MicPick.resolve(choice: "system", chosenID: nil, mics: mics, systemID: "pods"), "pods")
+        // 0.20: the old Sound-settings choice now means the Mac's own microphone.
+        XCTAssertEqual(MicPick.resolve(choice: "system", chosenID: nil, mics: mics, systemID: "pods"), "own")
         XCTAssertEqual(MicPick.resolve(choice: "device", chosenID: "pods", mics: mics, systemID: "own"), "pods")
         // A picked microphone that is gone falls back to the Mac's own.
         XCTAssertEqual(MicPick.resolve(choice: "device", chosenID: "gone", mics: mics, systemID: "pods"), "own")
         XCTAssertEqual(MicPick.resolve(choice: "system", chosenID: nil, mics: [pods], systemID: nil), "pods")
-        XCTAssertEqual(MicPick.resolve(choice: "system", chosenID: nil, mics: mics, systemID: "virtual"), "virtual")
+        XCTAssertEqual(MicPick.resolve(choice: "system", chosenID: nil, mics: mics, systemID: "virtual"), "own")
         XCTAssertEqual(MicPick.verdict(peak: -160), .silent)
         XCTAssertEqual(MicPick.verdict(peak: -55), .quiet)
         XCTAssertEqual(MicPick.verdict(peak: -20), .clear)

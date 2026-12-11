@@ -202,6 +202,31 @@ final class Dictation: ObservableObject {
         phase = .idle
     }
 
+    /// 0.20: counts the finishes, so one the Mac stopped waiting for cannot change anything later.
+    private var finishRound = 0
+
+    /// 0.20 never stuck: "Writing…" took too long. The running finish is dropped (its answer is ignored).
+    func abandonFinish() {
+        guard phase == .working else { return }
+        finishRound += 1
+        phase = .idle
+    }
+
+    /// 0.20: keeps the live words the pill showed as the text (tidied by the rules only), when the full listening took too long.
+    func keepLive(_ liveText: String) -> TextEntry? {
+        let raw = liveText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return nil }
+        let words = store.library.liveWords
+        let spoken = language.candidates.count == 1 ? language.candidates[0] : lastHeardLanguage
+        var text = Rules.tidy(raw, language: spoken, words: words, removeFillers: style != .asSpoken)
+        text = Rules.expand(text, phrases: store.library.livePhrases)
+        guard !text.isEmpty else { return nil }
+        let entry = TextEntry(text: text, raw: raw, language: spoken, style: style, app: targetApp, device: Store.deviceName)
+        store.add(entry)
+        latest = entry
+        return entry
+    }
+
     func clearFailure() {
         if case .failed = phase { phase = .idle }
     }
@@ -211,16 +236,20 @@ final class Dictation: ObservableObject {
         let liveText = liveText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard phase == .listening else { return nil }
         phase = .working   // first, so a second key press cannot finish the same recording twice
+        finishRound += 1
+        let round = finishRound
+        // 0.20: once the Mac gave up waiting (`abandonFinish`), a late answer changes nothing.
+        func settle(_ new: Phase) { if round == finishRound { phase = new } }
         locked = false
         meter.level = 0
         let url = await recorder.stop()
         defer { Recorder.remove(url) }
-        guard !Launch.sample else { phase = .idle; return store.library.liveTexts.first }
-        guard let url else { phase = .idle; return nil }
+        guard !Launch.sample else { settle(.idle); return store.library.liveTexts.first }
+        guard let url else { settle(.idle); return nil }
         // Not a single loud moment: the microphone is muted, turned off, or not the one you speak into.
         guard recorder.peak >= Recorder.silentBelow || !liveText.isEmpty else {
             Recorder.remove(url)
-            phase = .failed("No sound — is the microphone muted?")
+            settle(.failed("No sound — is the microphone muted?"))
             return nil
         }
 
@@ -228,7 +257,7 @@ final class Dictation: ObservableObject {
         let hints = words.map(\.text)
         let length = Listener.seconds(of: url)
         let tooShort = length < Listener.shortest && liveText.isEmpty
-        guard !tooShort else { phase = .idle; return nil }
+        guard !tooShort else { settle(.idle); return nil }
 
         // 1a. Mac with Whisper on: Whisper listens first. Too slow, failed or nothing heard → Apple's listening.
         var whispered: LanguagePick.Candidate?
@@ -260,6 +289,7 @@ final class Dictation: ObservableObject {
                 for await result in group { if let result { heard.append(result) } }
             }
         }
+        guard round == finishRound else { return nil }   // 0.20: given up on while listening
         let candidates = heard.map { LanguagePick.Candidate(language: $0.language, text: $0.text, confidence: $0.confidence) }
         // 0.15.2: when the file listener gives nothing (or is not sure), the live words you saw in the pill are used.
         let live = liveText.isEmpty ? nil
@@ -267,11 +297,11 @@ final class Dictation: ObservableObject {
                                      text: liveText, confidence: 0.5)
         guard let best = whispered ?? LanguagePick.pick(candidates, last: lastLanguage) ?? live else {
             if ready.isEmpty {
-                phase = .failed("No language is ready on this device yet. See Settings.")
+                settle(.failed("No language is ready on this device yet. See Settings."))
             } else if heard.contains(where: { !$0.text.isEmpty }) {
-                phase = .failed("I could not make that out. Is the language ready on this device? See Settings.")
+                settle(.failed("I could not make that out. Is the language ready on this device? See Settings."))
             } else {
-                phase = .idle
+                settle(.idle)
             }
             return nil
         }
@@ -287,14 +317,16 @@ final class Dictation: ObservableObject {
         if usedStyle.usesWritingHelp, !Rules.isOnlyPhrase(text, phrases: phrases),
            let instructions = Styles.instructions(style: usedStyle, language: best.language, words: words),
            let rewritten = await Tidier.rewrite(text, instructions: instructions),
+           round == finishRound,
            Styles.accepts(original: text, rewritten: rewritten, style: usedStyle) {
             text = Rules.neat(Rules.spell(rewritten, words: words))
         }
         text = Rules.expand(text, phrases: phrases)
-        guard !text.isEmpty else { phase = .idle; return nil }
+        guard !text.isEmpty else { settle(.idle); return nil }
 
         let entry = TextEntry(text: text, raw: best.text, language: best.language, style: usedStyle,
                               app: targetApp, device: Store.deviceName)
+        guard round == finishRound else { return nil }
         store.add(entry)
         latest = entry
         phase = .idle

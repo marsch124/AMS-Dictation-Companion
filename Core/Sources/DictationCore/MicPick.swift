@@ -12,8 +12,9 @@ public enum MicPick {
         }
     }
 
-    /// The microphone to use. `choice` is the stored "builtIn", "system" or "device";
-    /// `chosenID` the microphone picked by hand; `systemID` the one the Mac's Sound settings use.
+    /// The microphone to use. `choice` is the stored "builtIn" or "device" (0.20: the old "system" — As in the Mac's
+    /// Sound settings — is read as "builtIn": it picked up AirPods, which start late and lose the first words);
+    /// `chosenID` the microphone picked by hand; `systemID` the one the Mac's Sound settings use (last fallback only).
     /// A picked microphone that is gone falls back to the Mac's own, then to the Sound settings' one.
     public static func resolve(choice: String, chosenID: String?, mics: [Mic], systemID: String?) -> String? {
         let builtIn = mics.first { $0.isBuiltIn }?.id
@@ -22,9 +23,6 @@ public enum MicPick {
         case "device":
             if let chosenID, mics.contains(where: { $0.id == chosenID }) { return chosenID }
             return builtIn ?? system ?? mics.first?.id
-        case "system":
-            // The Sound settings' choice wins even when it is not in the list (a virtual or combined device).
-            return systemID ?? builtIn ?? mics.first?.id
         default:
             return builtIn ?? system ?? mics.first?.id
         }

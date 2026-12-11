@@ -47,16 +47,7 @@ struct SettingsScreen: View {
                 }
                 Text("The pill shows at the bottom of your screen, left of the middle, while you speak. 0 % is solid.")
                     .font(.footnote).foregroundStyle(.secondary)
-                // 0.5: the pill can be dragged; this puts it back.
-                HStack {
-                    Text("Pill place")
-                    Spacer()
-                    Button { mac.resetPillPlace() } label: { Label("Put back", systemImage: "arrow.counterclockwise") }
-                        .buttonStyle(SideButtonStyle(colour: colour))
-                        .accessibilityIdentifier("settings.pillPutBack")
-                }
-                Text("Drag the pill while it shows to move it; it stays there. Put back returns it to the bottom, left of the middle.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                // 0.20: Pill place (drag + Put back) removed.
                 Toggle("Start when the Mac starts", isOn: Binding(get: { mac.startsAtLogin }, set: { mac.setStartsAtLogin($0) }))
                     .accessibilityIdentifier("settings.login")
                 #endif

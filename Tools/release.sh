@@ -18,6 +18,8 @@ if [ -n "$missing" ]; then
 fi
 [ -f "$ASC_KEY_PATH" ] || { echo "release.sh: ASC_KEY_PATH does not point to a file" >&2; exit 1; }
 [ -f "$ASC_PY" ] || { echo "release.sh: ASC_PY does not point to a file" >&2; exit 1; }
+# 0.20: the core path first — the real recorder must keep > 1.5 s of a 2-second recording (caught 0.19.2's 0.002 s).
+if [ "$WHICH" != "ios" ]; then Tools/core-check.sh || { echo "release.sh: core check failed — nothing uploaded" >&2; exit 1; }; fi
 KEY="$ASC_KEY_PATH"
 KEY_ID="$ASC_KEY_ID"
 ISSUER=$(ASC="$ASC_PY" python3 -c "import importlib.util,os,sys; s=importlib.util.spec_from_file_location('asc',os.environ['ASC']); m=importlib.util.module_from_spec(s); sys.argv=['x']; s.loader.exec_module(m); print(m.issuer())")

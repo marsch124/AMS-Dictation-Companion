@@ -63,8 +63,9 @@ struct DictationApp: App {
                 .environmentObject(model.dictation)
                 .environmentObject(model.router)
                 .environmentObject(model.store)
+                .environmentObject(model.mac)
         } label: {
-            MenuBarMark(dictation: model.dictation)
+            MenuBarMark(dictation: model.dictation, mac: model.mac)
         }
         #else
         WindowGroup {
@@ -102,9 +103,14 @@ extension Notification.Name {
 /// It is the one view that is always alive, so it also opens the big window when the app is opened again.
 struct MenuBarMark: View {
     @ObservedObject var dictation: Dictation
+    /// 0.20: the start-up check — an orange dot on the mark when something is missing. Not observed as a whole:
+    /// the controller changes every 3 seconds, and the mark must redraw only when the dot comes or goes (0.16.2 rule).
+    let mac: MacController
+    @State private var dot = false
     @Environment(\.openWindow) private var openWindow
     var body: some View {
         mark
+            .onReceive(mac.$needsALook.map { !$0.isEmpty }.removeDuplicates()) { dot = $0 }
             .onReceive(NotificationCenter.default.publisher(for: .openMainWindow)) { _ in
                 openWindow(id: "main")
                 NSApplication.shared.activate(ignoringOtherApps: true)
@@ -112,8 +118,9 @@ struct MenuBarMark: View {
     }
 
     private var mark: some View {
-        Image(nsImage: MenuBarIcon.image(listening: dictation.isListening))
-            .accessibilityLabel(dictation.isListening ? "AMS Dictation Companion, listening" : "AMS Dictation Companion")
+        Image(nsImage: MenuBarIcon.image(listening: dictation.isListening, needsALook: dot))
+            .accessibilityLabel(dictation.isListening ? "AMS Dictation Companion, listening"
+                                : dot ? "AMS Dictation Companion, needs a look" : "AMS Dictation Companion")
     }
 }
 
@@ -124,12 +131,17 @@ enum MenuBarIcon {
     /// 0.16.2: drawn once and kept — a new picture on every redraw made macOS replace the menu-bar icon each time.
     private static let idle = draw(listening: false)
     private static let busy = draw(listening: true)
-    static func image(listening: Bool) -> NSImage { listening ? busy : idle }
+    private static let attention = draw(listening: false, dot: true)
+    static func image(listening: Bool, needsALook: Bool = false) -> NSImage {
+        listening ? busy : needsALook ? attention : idle
+    }
 
-    private static func draw(listening: Bool) -> NSImage {
+    /// 0.20: `dot` = a small orange dot at the top right (the start-up check found something missing). That picture
+    /// cannot be a template (a template is one colour), so the mic and D are drawn in the menu bar's own text colour.
+    private static func draw(listening: Bool, dot: Bool = false) -> NSImage {
         let size = NSSize(width: 18, height: 16)
         let image = NSImage(size: size, flipped: false) { _ in
-            let colour: NSColor = listening ? .systemRed : .black
+            let colour: NSColor = listening ? .systemRed : dot ? .labelColor : .black
             let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
                 .applying(.init(paletteColors: [colour]))
             if let mic = NSImage(systemSymbolName: listening ? "mic.fill" : "mic", accessibilityDescription: nil)?
@@ -142,9 +154,13 @@ enum MenuBarIcon {
                 .foregroundColor: colour,
             ])
             letter.draw(at: NSPoint(x: size.width - letter.size().width, y: -1))
+            if dot {
+                NSColor.systemOrange.setFill()
+                NSBezierPath(ovalIn: NSRect(x: size.width - 6, y: size.height - 6, width: 6, height: 6)).fill()
+            }
             return true
         }
-        image.isTemplate = !listening
+        image.isTemplate = !listening && !dot
         return image
     }
 }
@@ -162,11 +178,22 @@ enum MacLaunch {
 /// The menu under the mark. It ends with Settings… and Quit, like every AMS menu bar app.
 struct MenuBarMenu: View {
     @EnvironmentObject private var dictation: Dictation
+    @EnvironmentObject private var mac: MacController
     @EnvironmentObject private var router: Router
     @EnvironmentObject private var store: Store
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        // 0.20: what the start-up check found missing, first, in orange; a click opens Settings.
+        if !mac.needsALook.isEmpty {
+            ForEach(mac.needsALook, id: \.self) { line in
+                Button { show(.settings) } label: {
+                    Label("Needs a look: \(line)", systemImage: "exclamationmark.circle.fill")
+                }
+                .foregroundStyle(.orange)
+            }
+            Divider()
+        }
         Text(dictation.isListening ? "Listening…" : "Ready — hold the key and speak")
         Divider()
         // 0.2: the four languages straight in the menu, one click each; the tick shows the one in use.

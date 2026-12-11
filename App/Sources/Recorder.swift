@@ -11,8 +11,6 @@ import DictationCore
 enum MicChoice: String, CaseIterable, Identifiable {
     /// The Mac's own microphone: starts at once.
     case builtIn
-    /// Whatever the Mac's Sound settings use (for example AirPods, which need about 3 seconds to switch on).
-    case system
     /// 0.17: one microphone picked by hand on the Dictate page or in Settings (its id in `chosenKey`).
     case device
     var id: String { rawValue }
@@ -20,12 +18,18 @@ enum MicChoice: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .builtIn: return "The Mac's own microphone"
-        case .system: return "As in the Mac's Sound settings"
         case .device: return "A microphone picked by hand"
         }
     }
+    /// 0.20: a stored "system" (As in the Mac's Sound settings, removed) is no longer a choice and reads as `.builtIn`.
     static var current: MicChoice {
         UserDefaults.standard.string(forKey: "microphone").flatMap(MicChoice.init(rawValue:)) ?? .builtIn
+    }
+    /// 0.20: rewrites the removed "system" choice to the Mac's own microphone, once, at start.
+    static func forgetSoundSettingsChoice() {
+        if UserDefaults.standard.string(forKey: "microphone") == "system" {
+            UserDefaults.standard.set(MicChoice.builtIn.rawValue, forKey: "microphone")
+        }
     }
 }
 

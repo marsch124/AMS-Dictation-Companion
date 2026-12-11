@@ -359,13 +359,16 @@ struct PillView: View {
             case .done(let words):
                 // 0.15, his ask: after a dictation the pill keeps the two lines of text (so everything can be read),
                 // with Undo and Fix as small icon buttons showing their keys, stacked on the right like the chips.
-                let typed = words == "Typed in"
+                // 0.20: "Typed in — stopped after 5 minutes" and "Took too long — …" are typed too; their words
+                // take the top line, so the reason is seen.
+                let typed = words != "Copied — press ⌘V"
                 let lines = Joiner.twoLines(doneText)
+                let top = words == "Typed in" ? lines.older : words
                 Image(systemName: typed ? "checkmark" : "doc.on.clipboard").font(.callout)
                     .foregroundStyle(typed ? Color.green : Color.orange)
                     .accessibilityLabel(words)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(typed ? lines.older : words).font(.callout)
+                    Text(top).font(.callout)
                         .foregroundStyle(.white.opacity(0.5)).lineLimit(1).truncationMode(.head)
                         .frame(height: 16, alignment: .leading)
                     doneWords.frame(height: 16, alignment: .leading)
@@ -483,33 +486,17 @@ enum PillLook {
     static var solidity: CGFloat { CGFloat(1 - min(max(seeThrough, 0), 0.7)) }
 }
 
-/// 0.5: where the pill sits. Standard: its middle a quarter of the screen in from the left, 14 pt up (0.4.7).
-/// Dragged by the owner: kept as a share of the screen's width and points above its bottom, so it fits any screen.
+/// Where the pill sits: its middle a quarter of the screen in from the left, 14 pt up (0.4.7).
+/// 0.20: dragging the pill and Settings › Pill place are gone (dragging never worked well); an old saved place is forgotten.
 enum PillPlace {
-    private static let xKey = "pillPlaceX", yKey = "pillPlaceY"
-    static var isMoved: Bool { UserDefaults.standard.object(forKey: xKey) != nil }
-    static func reset() {
-        UserDefaults.standard.removeObject(forKey: xKey)
-        UserDefaults.standard.removeObject(forKey: yKey)
-        NotificationCenter.default.post(name: .pillPlaceChanged, object: nil)
+    static func forgetOldPlace() {
+        UserDefaults.standard.removeObject(forKey: "pillPlaceX")
+        UserDefaults.standard.removeObject(forKey: "pillPlaceY")
     }
     /// The pill's middle-bottom point on this screen area.
     static func anchor(in area: NSRect) -> NSPoint {
-        let share = UserDefaults.standard.object(forKey: xKey) as? Double ?? 0.25
-        let up = UserDefaults.standard.object(forKey: yKey) as? Double ?? 14
-        return NSPoint(x: area.minX + area.width * share, y: area.minY + up)
+        NSPoint(x: area.minX + area.width * 0.25, y: area.minY + 14)
     }
-    static func save(middleBottom point: NSPoint, in area: NSRect) {
-        let share = min(max((point.x - area.minX) / max(area.width, 1), 0), 1)
-        let up = min(max(point.y - area.minY, 0), area.height - 30)
-        UserDefaults.standard.set(Double(share), forKey: xKey)
-        UserDefaults.standard.set(Double(up), forKey: yKey)
-        NotificationCenter.default.post(name: .pillPlaceChanged, object: nil)
-    }
-}
-
-extension Notification.Name {
-    static let pillPlaceChanged = Notification.Name("AMSDictationPillPlaceChanged")
 }
 
 /// 0.5 Pick 5: a quick preview of what is heard while you speak, from Apple's listener fed live from the microphone.
@@ -615,12 +602,11 @@ final class LiveWords {
 }
 
 /// The pill's own little window: floats over everything, never takes the keyboard. 0.5: exactly as big as the pill
-/// (so it catches clicks only where it is drawn) and can be dragged; its place is kept (`PillPlace`).
+/// (so it catches clicks only where it is drawn). 0.20: no longer dragged; always at `PillPlace`.
 @MainActor
 final class PillWindow {
     private var panel: NSPanel?
     private var host: NSHostingView<AnyView>?
-    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     func show<Content: View>(_ content: Content, takesClicks: Bool = false) {
         let panel = self.panel ?? {
@@ -636,10 +622,7 @@ final class PillWindow {
             return p
         }()
         panel.ignoresMouseEvents = false
-        let view = AnyView(content.gesture(
-            DragGesture(minimumDistance: 3, coordinateSpace: .global)
-                .onChanged { [weak self] _ in self?.dragged() }
-                .onEnded { [weak self] _ in self?.dropped() }))
+        let view = AnyView(content)
         if let host { host.rootView = view } else {
             let host = NSHostingView(rootView: view)
             panel.contentView = host
@@ -647,7 +630,7 @@ final class PillWindow {
         }
         let size = host?.fittingSize ?? NSSize(width: 200, height: 30)
         var frame = panel.frame
-        if dragStart == nil, let area = screenArea() {
+        if let area = screenArea() {
             let anchor = PillPlace.anchor(in: area)
             frame = NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height)
         } else {
@@ -661,7 +644,7 @@ final class PillWindow {
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
-    func hide() { panel?.orderOut(nil); dragStart = nil }
+    func hide() { panel?.orderOut(nil) }
 
     /// 0.19: where the pill is on screen (the microphone pill sits just left of it).
     var frame: NSRect? { panel?.isVisible == true ? panel?.frame : nil }
@@ -670,23 +653,6 @@ final class PillWindow {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         return screen?.visibleFrame
-    }
-
-    private func dragged() {
-        guard let panel else { return }
-        let mouse = NSEvent.mouseLocation
-        if dragStart == nil { dragStart = (mouse, panel.frame.origin) }
-        guard let start = dragStart else { return }
-        panel.setFrameOrigin(NSPoint(x: start.origin.x + mouse.x - start.mouse.x, y: start.origin.y + mouse.y - start.mouse.y))
-    }
-
-    private func dropped() {
-        guard let panel, dragStart != nil else { return }
-        dragStart = nil
-        let screen = NSScreen.screens.first { $0.frame.intersects(panel.frame) } ?? NSScreen.main
-        if let area = screen?.visibleFrame {
-            PillPlace.save(middleBottom: NSPoint(x: panel.frame.midX, y: panel.frame.minY), in: area)
-        }
     }
 }
 
@@ -701,6 +667,9 @@ final class MacController: ObservableObject {
     /// Changes whenever the permissions are looked at again, so the screens redraw.
     @Published private(set) var permissionsChecked = Date()
     @Published var startsAtLogin: Bool = SMAppService.mainApp.status == .enabled
+    /// 0.20 start-up check: what is missing (empty = all fine). Shown as an orange dot on the menu-bar mark and a
+    /// "Needs a look" line in its menu. Changes only when the findings change (looked at every 3 seconds).
+    @Published private(set) var needsALook: [String] = []
 
     private let dictation: Dictation
     private let store: Store
@@ -735,6 +704,9 @@ final class MacController: ObservableObject {
 
     func start() {
         guard !Launch.sample else { return }
+        // 0.20: choices that no longer exist are forgotten.
+        MicChoice.forgetSoundSettingsChoice()
+        PillPlace.forgetOldPlace()
         tap.onEvent = { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
@@ -746,6 +718,7 @@ final class MacController: ObservableObject {
                 guard let self else { return }
                 if !self.watching { self.watching = self.tap.start() }
                 self.permissionsChecked = Date()
+                self.lookAgain()
             }
         }
         announceSavedWords()
@@ -763,7 +736,8 @@ final class MacController: ObservableObject {
         // 0.18.2: each app must ask Apple for its language packs again after an update, even when the Mac has them.
         // This used to happen only when a window opened — and on the Mac it rarely does — so the live words in the
         // pill found no pack and stayed empty until the end. Now it happens at every start.
-        Task { await dictation.checkLanguages() }
+        Task { await dictation.checkLanguages(); lookAgain() }
+        lookAgain()
         // The pill follows the dictation.
         watchers.append(dictation.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.redrawPill() }
@@ -774,6 +748,34 @@ final class MacController: ObservableObject {
             .sink { [weak self] in
                 DispatchQueue.main.async { if self?.pillState == .listening { self?.redrawPill() } }
             })
+    }
+
+    private var whisperReady: Bool { AppModel.shared.whisper.isReady }
+
+    /// 0.20: the start-up check (also every 3 seconds, so the dot goes away as soon as the thing is given).
+    private func lookAgain() {
+        let candidates = dictation.language.candidates
+        let notReady = candidates.filter { language in
+            switch dictation.readiness[language] {
+            case .needsDownload, .notOnThisDevice: return true
+            default: return false   // ready, downloading, or not looked at yet
+            }
+        }
+        // Under Automatic a language you do not use is no problem — only when none can listen. With Whisper ready,
+        // Apple's language packs are not needed at all.
+        let missing: [String]
+        if whisperReady { missing = [] }
+        else if candidates.count > 1 { missing = notReady.count == candidates.count ? ["No language"] : [] }
+        else { missing = notReady.map(\.name) }
+        let allowed = Permission.microphone.isGiven
+        let findings = StartCheck.Findings(
+            microphoneAllowed: allowed,
+            microphoneFound: !allowed || !Recorder.microphones().isEmpty,
+            keysWatched: watching && Permission.keys.isGiven,
+            typingAllowed: Permission.insert.isGiven,
+            languagesMissing: missing)
+        let now = StartCheck.problems(findings)
+        if now != needsALook { needsALook = now }
     }
 
     func setStartsAtLogin(_ on: Bool) {
@@ -827,6 +829,8 @@ final class MacController: ObservableObject {
             case .lock:
                 dictation.locked = true
             case .cancel:
+                listenLimit?.cancel()
+                listenLimit = nil
                 live.stop()
                 pendingStart?.cancel()
                 pendingStart = nil
@@ -861,6 +865,7 @@ final class MacController: ObservableObject {
                     setPill(nil)
                 } else {
                     setPill(.listening)
+                    startListenLimit()
                     // 0.5: the last words heard show in the pill while you speak (a preview).
                     let language = dictation.language.candidates.count == 1 ? dictation.language.candidates[0] : dictation.lastHeardLanguage
                     live.onChange = { [weak self] in self?.redrawPill() }
@@ -873,26 +878,58 @@ final class MacController: ObservableObject {
         }
     }
 
+    /// 0.20 never stuck: listening stops by itself after `StuckLimit.listening` seconds (also when locked on).
+    private var listenLimit: DispatchWorkItem?
+    private var listenStartedAt = Date()
+    private var stoppedByLimit = false
+
+    private func startListenLimit() {
+        listenLimit?.cancel()
+        listenStartedAt = Date()
+        stoppedByLimit = false
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.dictation.isListening else { return }
+            self.gesture.timeUp()
+            self.stoppedByLimit = true
+            self.deliver()
+        }
+        listenLimit = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + StuckLimit.listening, execute: work)
+    }
+
+    /// 0.20: which finish is running; a timer that fires for an older one does nothing.
+    private var deliverRound = 0
+
     private func deliver() {
+        listenLimit?.cancel()
+        listenLimit = nil
         let liveText = live.tail
         live.stop()
         guard dictation.isListening else { setPill(nil); return }
         setPill(.working)
+        let byLimit = stoppedByLimit
+        stoppedByLimit = false
+        deliverRound += 1
+        let round = deliverRound
+        // 0.20 never stuck: "Writing…" may take 15 s plus a quarter of the recording; then the live words are typed.
+        let limit = StuckLimit.writing(seconds: Date().timeIntervalSince(listenStartedAt))
+        DispatchQueue.main.asyncAfter(deadline: .now() + limit) { [weak self] in
+            guard let self, self.deliverRound == round, self.pillState == .working,
+                  self.dictation.phase == .working else { return }
+            self.deliverRound += 1
+            self.dictation.abandonFinish()
+            if let entry = self.dictation.keepLive(liveText) {
+                self.type(entry, done: "Took too long — typed the words seen while you spoke")
+            } else {
+                self.showFor(5, .note("Took too long — please try again"))
+            }
+        }
         Task {
             let entry = await dictation.finish(liveText: liveText)
+            guard deliverRound == round else { return }   // the time limit already answered
+            deliverRound += 1
             if let entry {
-                // 0.5: a space first when this continues the last dictation into the same app.
-                let now = Date()
-                let space = Joiner.needsSpace(previousApp: lastTyped?.app, previousAt: lastTyped?.at, app: entry.app,
-                                              now: now, text: entry.text)
-                let text = (space ? " " : "") + entry.text
-                let typed = Inserter.insert(text)
-                lastTyped = typed ? (entry.app, now) : nil
-                undoCount = typed ? text.count : 0
-                fixableCount = undoCount
-                fixableEntry = typed ? entry.id : nil
-                // 0.3.2: the pill stays a few seconds with "Fix a word" (0.5: and Undo), so a slip is mended at once.
-                showFor(6, .done(typed ? "Typed in" : "Copied — press ⌘V"))
+                type(entry, done: byLimit ? "Typed in — stopped after 5 minutes" : "Typed in")
             } else if case .failed(let why) = dictation.phase {
                 note(why)
                 dictation.clearFailure()
@@ -900,6 +937,22 @@ final class MacController: ObservableObject {
                 note("Nothing heard")
             }
         }
+    }
+
+    /// Types a finished text where the cursor is and shows the pill with Undo and Fix for 6 seconds.
+    private func type(_ entry: TextEntry, done: String) {
+        // 0.5: a space first when this continues the last dictation into the same app.
+        let now = Date()
+        let space = Joiner.needsSpace(previousApp: lastTyped?.app, previousAt: lastTyped?.at, app: entry.app,
+                                      now: now, text: entry.text)
+        let text = (space ? " " : "") + entry.text
+        let typed = Inserter.insert(text)
+        lastTyped = typed ? (entry.app, now) : nil
+        undoCount = typed ? text.count : 0
+        fixableCount = undoCount
+        fixableEntry = typed ? entry.id : nil
+        // 0.3.2: the pill stays a few seconds with "Fix a word" (0.5: and Undo), so a slip is mended at once.
+        showFor(6, .done(typed ? done : "Copied — press ⌘V"))
     }
 
     // MARK: Pill
@@ -983,9 +1036,6 @@ final class MacController: ObservableObject {
             self.showFor(6, .done(ok ? "Added" : "Copied — press ⌘V"))
         }
     }
-
-    /// 0.5: the pill back in its standard place (Settings › Pill place › Put back).
-    func resetPillPlace() { PillPlace.reset() }
 
     func showAddWord() {
         panels.showAddWord(store: store)
