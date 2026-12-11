@@ -26,7 +26,7 @@ struct MicPillInfo: Equatable {
 
 struct MicPillView: View {
     let info: MicPillInfo
-    /// The first 1.5 seconds: sign and name; then the sign only (the name stays when it is not your pick).
+    /// Unused since 0.20.1 (the name always shows); kept so the callers stay as they are.
     let wide: Bool
     let onTap: () -> Void
 
@@ -34,8 +34,8 @@ struct MicPillView: View {
     static let warningText = Color(red: 0.98, green: 0.78, blue: 0.46)
 
     var body: some View {
-        // 0.19.3, his ask: no name at the start any more — only the sign; the name shows only when it is not your pick.
-        let named = info.notYourPick
+        // 0.20.1, his ask: the small pill keeps its name the whole time ("small, with text") — not the round sign-only pill of 0.19.3.
+        let named = true
         Button(action: onTap) {
             HStack(spacing: 4) {
                 Image(systemName: info.symbol).font(.system(size: 12, weight: .semibold))

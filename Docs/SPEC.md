@@ -416,3 +416,9 @@ Mac only. Build 52.
 - Core-path check: `Tools/core-check.sh`, run by `Tools/release.sh` for mac, records 2 seconds with the app's real recorder and fails the release unless more than 1.5 seconds were kept. It would have caught the 0.19.2 bug (0.002 s kept).
 - Guide: version 0.20, 11 December 2026; What's new 0.20; How it works parts What it is (orange dot, menu line, check), The pill (fixed place, 5-minute stop, Writing… limit) and Microphone (real microphones only); Signs: "Orange dot at the top right of the menu-bar mark".
 - Not changed: iPhone and iPad, the finished text, keys.
+
+
+## 0.20.1 (53) — 11 Dec 2026
+- Mac microphone pill (`MicPillView`): always sign + `MicPick.shortName` (his ask: "small, with text", not the 0.19.3 sign-only round pill). Height 22 pt, sign 12 pt semibold, name `.caption` medium, horizontal padding 7, gap 4 pt to the pill, background white 0.2 at 50 % (orange-brown 75 % when not his pick). The `wide` flag is unused.
+- Mac page Dictate: at the very top, the start-up check's lines (`MacController.needsALook`) as orange `exclamationmark.circle.fill` labels "Needs a look: <line>" (identifier `dictate.needsALook`; launch word `-needsALook` shows an invented line for pictures). The existing permission rows (Allow) and language row (Get it) stay below.
+- Page button limits (all devices): `Dictation.start(style:app:stopsBySelf:)` stops after `StuckLimit.listening` (300 s) and hands the text to the page; `Dictation.finishWithinLimit` races `finish` against `StuckLimit.writing(seconds:)` (15 + length/4) via `withTimeLimit`; on time-out `abandonFinish()` and phase `.failed("Took too long — please try again")`. `Dictation.listenStartedAt` is set at each start. The keyboard session (iPhone) is unchanged.

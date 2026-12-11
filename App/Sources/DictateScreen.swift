@@ -20,7 +20,7 @@ struct DictateScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 #if os(macOS)
-                if !(Launch.sample && Launch.args.contains("-micCard")) { macCard }
+                if !(Launch.sample && Launch.args.contains("-micCard")) { needsALook; macCard }
                 #endif
                 // `-micCard` (with `-sample`): only the Microphone card, for its guide picture.
                 if Launch.sample, Launch.args.contains("-micCard") {
@@ -46,6 +46,22 @@ struct DictateScreen: View {
     // MARK: The Mac's hold key
 
     #if os(macOS)
+    /// 0.20.1, his ask: the same orange "Needs a look" lines as at the top of the menu-bar menu (the start-up check).
+    @ViewBuilder
+    private var needsALook: some View {
+        let lines = Launch.args.contains("-needsALook") ? ["German is not on this Mac yet"] : mac.needsALook
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(lines, id: \.self) { line in
+                    Label("Needs a look: \(line)", systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .font(.callout.weight(.medium))
+            .accessibilityIdentifier("dictate.needsALook")
+        }
+    }
+
     private var macCard: some View {
         VStack(alignment: .leading, spacing: 4) {
             PartHeading(text: "In any app", colour: colour)
@@ -233,15 +249,17 @@ struct DictateScreen: View {
         }
     }
 
+    /// 0.20.1, his ask: the page's own button has the same limits as the hold key — listening stops after 5 minutes,
+    /// and "A moment." gives up after 15 s plus a quarter of the recording (`Dictation.finishWithinLimit`).
     private func toggle() async {
         switch dictation.phase {
         case .listening:
-            if let entry = await dictation.finish() { text = entry.text }
+            if let entry = await dictation.finishWithinLimit() { text = entry.text }
         case .working:
             break
         case .idle, .failed:
             dictation.clearFailure()
-            await dictation.start(style: pageStyle)
+            await dictation.start(style: pageStyle, stopsBySelf: { entry in if let entry { text = entry.text } })
         }
     }
 

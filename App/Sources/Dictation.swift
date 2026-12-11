@@ -168,6 +168,37 @@ final class Dictation: ObservableObject {
         }
     }
 
+    /// 0.20: when this listening began (for the "Writing…" time limit).
+    private(set) var listenStartedAt = Date()
+    private var listenSession = 0
+
+    /// 0.20.1: for the page's own button — stops by itself after `StuckLimit.listening` seconds and hands the text to
+    /// `stopsBySelf` (the hold key on the Mac has its own timer in MacController).
+    @discardableResult
+    func start(style: Style, app: String = "", stopsBySelf: @escaping (TextEntry?) -> Void) async -> Bool {
+        let started = await start(style: style, app: app)
+        guard started else { return false }
+        let session = listenSession
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(StuckLimit.listening * 1_000_000_000))
+            guard let self, self.phase == .listening, self.listenSession == session else { return }
+            stopsBySelf(await self.finishWithinLimit())
+        }
+        return true
+    }
+
+    /// 0.20.1: `finish`, but "Writing…" may take at most 15 s plus a quarter of the recording; then it gives up
+    /// with "Took too long — please try again" (the page has no live words to fall back on).
+    func finishWithinLimit(liveText: String = "") async -> TextEntry? {
+        let limit = StuckLimit.writing(seconds: Date().timeIntervalSince(listenStartedAt))
+        let entry = await withTimeLimit(limit) { [weak self] in await self?.finish(liveText: liveText) }
+        if entry == nil, phase == .working {
+            abandonFinish()
+            phase = .failed("Took too long — please try again")
+        }
+        return entry
+    }
+
     /// Starts listening. `app` is the app the text will go to ("" for the page inside the app).
     @discardableResult
     func start(style: Style, app: String = "") async -> Bool {
@@ -184,6 +215,8 @@ final class Dictation: ObservableObject {
             try recorder.start()
             if style.usesWritingHelp { Tidier.warmUp() }
             meter.level = 0
+            listenStartedAt = Date()
+            listenSession += 1
             phase = .listening
             return true
         } catch {

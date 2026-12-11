@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.20"
+    public static let appVersion = "0.20.1"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -72,7 +72,7 @@ public enum Guide {
             "Next to Undo is a pencil button with ⌃⌥Ä: Fix a word. Or tap a word in the text.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
-            "On the Mac a small round pill sits just left of the pill while you listen; it shows which microphone listens.",
+            "On the Mac a small pill sits just left of the pill while you listen; its sign and short name show which microphone listens.",
             "Click the small pill to choose another microphone from a short list; it applies from the next dictation.",
         ]),
         Part(key: "phone", title: "Dictate on iPhone and iPad", picture: "guide-phone-listening", lines: [
@@ -191,7 +191,7 @@ public enum Guide {
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
         Sign(mark: "Orange dot at the top right of the menu-bar mark", meaning: "Something is missing; open the menu to see what."),
-        Sign(mark: "Small round pill left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch, or for a sound check."),
+        Sign(mark: "Small pill with a microphone's name left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch, or for a sound check."),
         Sign(mark: "Orange microphone pill", meaning: "Not the microphone you picked; yours is not connected."),
         Sign(mark: "Back arrow with ⌃⌥Z in the pill", meaning: "Undo: removes the text just typed."),
         Sign(mark: "Pencil with ⌃⌥Ä in the pill", meaning: "Fix a word: opens Fix last dictation."),
@@ -226,6 +226,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.20.1", date: "11 December 2026", items: [
+            "Mac, your ask: the microphone pill shows its name again, small. Before (0.19.3): a round sign only, 22 points. Now: the sign and the short name (for example MacBook Pro mic) the whole time, still 22 points tall, the sign 12 points, the name in small type.",
+            "Mac, your idea: the page Dictate shows the same orange Needs a look lines as the top of the menu-bar menu, at the very top of the page. Before: only the menu said what was missing.",
+            "Mac, iPhone and iPad, your idea: the page's own microphone button has the same time limits as the hold key. Before: only the hold key had them. Now: listening stops by itself after 5 minutes and the text appears; A moment… gives up after 15 seconds plus a quarter of the recording and says Took too long — please try again.",
+            "How it works: the pill and Microphone lines describe the named pill. Signs in this app: the microphone pill entry now says it carries the name.",
+        ]),
         Release(version: "0.20", date: "11 December 2026", items: [
             "New (Mac), Start-up check: at every start, and again every few seconds, the app checks 5 things: the microphone is allowed, a microphone is found, Input Monitoring (keys) is on, Accessibility (typing) is on, and your chosen languages are ready on this Mac.",
             "If anything is missing, the menu-bar mark gets a small orange dot at its top right, and the menu under it starts with an orange line \"Needs a look: …\" (for example \"Needs a look: German is not on this Mac yet\"). Click the line and Settings opens.",
