@@ -374,3 +374,10 @@ Fix a word asks before it teaches an everyday word; the pill says what was learn
 - The `fixed` count no longer sets `changed`; `mergeWords` keeps the newest record and the higher `fixed` of both sides (data test `FixCountMergeTests`).
 - "Always" resets to "Just this time" on every new pick and every new dictation.
 - Just this time with an unchangeable word: pill note "Could not change that word — change it by hand".
+
+## 0.18.2 (11 December 2026)
+- Mac: live words in the pill showed nothing while speaking; they came only after the key was released (from the finished listening). Cause: since a recent macOS update every app must ask `AssetInventory` again for its language packs (`en-GB`, `sv-SE`, `de-DE`), even when the Mac already holds them. The app asked only in `Dictation.checkLanguages()` when the window opened, which on the Mac rarely happens, so the live preview found no ready pack and stayed empty.
+- Fix: the app asks for its language packs at every start (Mac, not tied to the window opening), and the live preview asks by itself when its pack is not ready. The first dictation after a macOS update may take about 5 seconds before words show; later ones are quick.
+- Language packs (see 0.1.1): the buttons "Get it" / "Get language pack" stay as before.
+- Guide: version 0.18.2, 11 December 2026; What's new 0.18.2. How it works and Signs: nothing changed.
+- Not changed: iPhone and iPad, the finished text, keys.

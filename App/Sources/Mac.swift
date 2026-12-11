@@ -536,14 +536,14 @@ final class LiveWords {
             if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
                 let t = DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
                                              reportingOptions: [.volatileResults], attributeOptions: [])
-                if await AssetInventory.status(forModules: [t]) == .installed {
+                if await LiveWords.ready(t) {
                     module = t
                     results = AsyncThrowingStream { c in Task { do { for try await r in t.results { c.yield((String(r.text.characters), r.isFinal)) }; c.finish() } catch { c.finish(throwing: error) } } }
                 }
             }
             if module == nil, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
                 let t = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
-                if await AssetInventory.status(forModules: [t]) == .installed {
+                if await LiveWords.ready(t) {
                     module = t
                     results = AsyncThrowingStream { c in Task { do { for try await r in t.results { c.yield((String(r.text.characters), r.isFinal)) }; c.finish() } catch { c.finish(throwing: error) } } }
                 }
@@ -573,6 +573,16 @@ final class LiveWords {
             } catch {}
             _ = analyzer
         }
+    }
+
+    /// 0.18.2: a pack that is on the Mac but not yet asked for by this app shows as "supported"; asking for it
+    /// (no download when it is there) makes it usable. Before, the live words gave up and stayed empty.
+    private static func ready(_ module: any SpeechModule) async -> Bool {
+        let status = await AssetInventory.status(forModules: [module])
+        if status == .installed { return true }
+        guard status == .supported, let request = try? await AssetInventory.assetInstallationRequest(supporting: [module]) else { return false }
+        try? await request.downloadAndInstall()
+        return await AssetInventory.status(forModules: [module]) == .installed
     }
 
     func stop() {
@@ -737,6 +747,10 @@ final class MacController: ObservableObject {
         }
         announceSavedWords()
         watchMenus()
+        // 0.18.2: each app must ask Apple for its language packs again after an update, even when the Mac has them.
+        // This used to happen only when a window opened — and on the Mac it rarely does — so the live words in the
+        // pill found no pack and stayed empty until the end. Now it happens at every start.
+        Task { await dictation.checkLanguages() }
         // The pill follows the dictation.
         watchers.append(dictation.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.redrawPill() }

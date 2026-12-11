@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.18.1"
-    public static let date = "9 December 2026"
+    public static let appVersion = "0.18.2"
+    public static let date = "11 December 2026"
 
     // MARK: - How it works
 
@@ -215,6 +215,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.18.2", date: "11 December 2026", items: [
+            "Fixed (Mac): the words did not show in the pill while you spoke; they appeared only after you let go of the key. Now the words show again while you speak.",
+            "Cause: after a macOS update, every app has to ask again for its language packs (English, Swedish, German), even when the Mac already has them. The app asked only when its window opened, which on the Mac rarely happens, so the live words had no ready pack.",
+            "Now the app asks for its packs at every start, and the live words ask by themselves if a pack is still not ready.",
+            "Good to know: the first dictation after a macOS update may take about 5 seconds before the words show. After that it is quick again.",
+            "Mac only; nothing changes on iPhone and iPad.",
+        ]),
         Release(version: "0.18.1", date: "9 December 2026", items: [
             "Fixed: counting fixes on one device could undo a word you had just changed on another device. Now the count never touches your edits, and the higher count of both devices is kept.",
             "Fixed: after you chose Always once, the next everyday word started on Always too. Every new pick now starts on Just this time.",
