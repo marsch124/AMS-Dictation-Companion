@@ -80,6 +80,13 @@ final class Recorder: NSObject {
             .sorted { isBuiltIn($0) && !isBuiltIn($1) }
     }
 
+    /// The sign of a microphone kind: laptop = the Mac's own, headphones = Bluetooth (AirPods), mic = any other.
+    static func symbol(_ mic: AVCaptureDevice) -> String {
+        if isBuiltIn(mic) { return "laptopcomputer" }
+        if mic.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBluetooth) { return "headphones" }
+        return "mic"
+    }
+
     static func isBuiltIn(_ device: AVCaptureDevice) -> Bool {
         device.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBuiltIn)
     }

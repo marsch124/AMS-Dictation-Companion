@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.18.2"
+    public static let appVersion = "0.19"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -68,6 +68,8 @@ public enum Guide {
             "Next to Undo is a pencil button with ⌃⌥Ä: Fix a word. Or tap a word in the text.",
             "If a permission is missing, the pill says so at the start, with an orange dot: \"… is not allowed\".",
             "Its button Allow opens the right page of System Settings.",
+            "On the Mac a small round pill sits just left of the pill while you listen; it shows which microphone listens.",
+            "Click the small pill to choose another microphone from a short list; it applies from the next dictation.",
         ]),
         Part(key: "phone", title: "Dictate on iPhone and iPad", picture: "guide-phone-listening", lines: [
             "The page Dictate has a big round microphone button.",
@@ -87,6 +89,8 @@ public enum Guide {
             "Sound check, 2 seconds records you, plays it back, then says how it heard you.",
             "While it runs the button reads Stop; nothing is kept.",
             "It cannot run while you dictate; it says Finish dictating first.",
+            "On the Mac, while you dictate, a small pill left of the pill shows the microphone in use.",
+            "If your picked microphone is not connected, the small pill turns orange and says \"not your pick\".",
         ]),
         Part(key: "keyboard", title: "Keyboard (iPhone and iPad)", picture: "guide-keyboard", lines: [
             "Turn it on once: Settings app › General › Keyboard › Keyboards › Add New Keyboard › AMS Dictation, then tap it and turn on Allow Full Access.",
@@ -182,6 +186,8 @@ public enum Guide {
         Sign(mark: "Pill with moving coloured bars", meaning: "The app is listening; the bars follow your voice."),
         Sign(mark: "Lock mark in the pill", meaning: "The key is locked on; tap it once more to stop."),
         Sign(mark: "Orange dot on a Settings row or in the pill", meaning: "Something is missing: a permission, a language pack, or Whisper did not start."),
+        Sign(mark: "Small round pill left of the pill", meaning: "Which microphone listens: laptop = the Mac's own, headphones = AirPods, microphone = USB or other; click it to switch."),
+        Sign(mark: "Orange microphone pill", meaning: "Not the microphone you picked; yours is not connected."),
         Sign(mark: "Back arrow with ⌃⌥Z in the pill", meaning: "Undo: removes the text just typed."),
         Sign(mark: "Pencil with ⌃⌥Ä in the pill", meaning: "Fix a word: opens Fix last dictation."),
         Sign(mark: "Two lines of words in the pill", meaning: "What the app hears right now; dim top line = older words, bright bottom line = the newest; a quick preview, the finished text can differ."),
@@ -215,6 +221,17 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.19", date: "11 December 2026", items: [
+            "New (Mac), your ask: a small microphone pill while you dictate. It floats just left of the pill, only while the app listens. The pill itself is unchanged.",
+            "It shows the sign of the microphone kind: a laptop for the Mac's own microphone, headphones for Bluetooth such as AirPods, a microphone for any other (USB, a DJI receiver). Dark grey like the pill, with a white sign.",
+            "For the first 1.5 seconds it also shows the microphone's short name, for example MacBook Pro mic. Then it shrinks to a round sign only.",
+            "New: when the app listens with a different microphone than the one you picked (yours is not connected), the small pill is orange and keeps its name, with \"\u{2014} not your pick\".",
+            "New: click the small pill and a short list of the Mac's microphones opens, each with its sign and a tick on the one in use. Click one to switch.",
+            "The list says at the top: Microphone \u{2014} from the next dictation. The switch applies from the next dictation, not the one running.",
+            "Not changed: Settings › Microphone and the Microphone card on the page Dictate work as before.",
+            "Mac only; nothing changes on iPhone and iPad.",
+            "How it works: the parts The pill and Microphone describe the small pill. Signs in this app: new \"Small round pill left of the pill\" and \"Orange microphone pill\".",
+        ]),
         Release(version: "0.18.2", date: "11 December 2026", items: [
             "Fixed (Mac): the words did not show in the pill while you spoke; they appeared only after you let go of the key. Now the words show again while you speak.",
             "Cause: after a macOS update, every app has to ask again for its language packs (English, Swedish, German), even when the Mac already has them. The app asked only when its window opened, which on the Mac rarely happens, so the live words had no ready pack.",

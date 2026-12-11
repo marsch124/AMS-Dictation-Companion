@@ -18,4 +18,14 @@ final class MicPickTests: XCTestCase {
         XCTAssertEqual(MicPick.verdict(peak: -55), .quiet)
         XCTAssertEqual(MicPick.verdict(peak: -20), .clear)
     }
+
+    func testMicPillNotYourPickAndShortName() {
+        XCTAssertTrue(MicPick.isNotYourPick(choice: "device", chosenID: "dji", usedID: "own"))
+        XCTAssertFalse(MicPick.isNotYourPick(choice: "device", chosenID: "dji", usedID: "dji"))
+        XCTAssertFalse(MicPick.isNotYourPick(choice: "builtIn", chosenID: "dji", usedID: "own"))
+        XCTAssertFalse(MicPick.isNotYourPick(choice: "system", chosenID: nil, usedID: "own"))
+        XCTAssertEqual(MicPick.shortName("MacBook Pro Microphone"), "MacBook Pro mic")
+        XCTAssertEqual(MicPick.shortName("AirPods Max - Find My"), "AirPods Max")
+        XCTAssertEqual(MicPick.shortName("A very long microphone name here"), "A very long microphon…")
+    }
 }

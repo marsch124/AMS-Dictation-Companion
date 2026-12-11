@@ -70,7 +70,14 @@ struct DictateScreen: View {
                 .padding(.top, 2)
                 .id(mac.permissionsChecked)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                // 0.19: the small microphone pill sits left of the pill while listening.
+                if demoState == .listening {
+                    MicPillView(info: MicPillInfo(symbol: Launch.pillDemo == "micwrong" ? "headphones" : "laptopcomputer",
+                                                  name: Launch.pillDemo == "micwrong" ? "AirPods Max" : "MacBook Pro mic",
+                                                  notYourPick: Launch.pillDemo == "micwrong"),
+                                wide: Launch.pillDemo == "micname", onTap: {})
+                }
                 PillView(state: demoState, level: 0.7, locked: Launch.pillDemo == "locked",
                          language: dictation.language.short, style: Style.polite.name,
                          heard: Launch.pillDemo == "heard" ? "…vi ses på Brixtorp i morgon klockan åtta" : "",

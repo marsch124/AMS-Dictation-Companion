@@ -280,11 +280,7 @@ struct MicList: View {
         systemName = AVCaptureDevice.default(for: .audio)?.localizedName ?? ""
     }
 
-    private static func symbol(_ mic: AVCaptureDevice) -> String {
-        if Recorder.isBuiltIn(mic) { return "laptopcomputer" }
-        if mic.transportType == Int32(bitPattern: kAudioDeviceTransportTypeBluetooth) { return "headphones" }
-        return "mic"
-    }
+    private static func symbol(_ mic: AVCaptureDevice) -> String { Recorder.symbol(mic) }
 
     private func row(title: String, detail: String, symbol: String, ticked: Bool, id: String,
                      pick: @escaping () -> Void) -> some View {

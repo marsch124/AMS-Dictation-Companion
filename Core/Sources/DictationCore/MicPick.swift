@@ -30,6 +30,22 @@ public enum MicPick {
         }
     }
 
+    /// 0.19: is the app listening with another microphone than the one picked by hand (it is not connected)?
+    public static func isNotYourPick(choice: String, chosenID: String?, usedID: String?) -> Bool {
+        guard choice == "device", let chosenID, !chosenID.isEmpty else { return false }
+        return usedID != chosenID
+    }
+
+    /// 0.19: the short name in the microphone pill: "MacBook Pro Microphone" → "MacBook Pro mic",
+    /// "AirPods Max - Find My" → "AirPods Max"; at most 22 letters.
+    public static func shortName(_ name: String) -> String {
+        var short = name
+        if let cut = short.range(of: " - ") { short = String(short[..<cut.lowerBound]) }
+        short = short.replacingOccurrences(of: " Microphone", with: " mic")
+        short = short.trimmingCharacters(in: .whitespaces)
+        return short.count > 22 ? String(short.prefix(21)) + "…" : short
+    }
+
     /// What a 2-second sound check heard.
     public enum Verdict: Equatable, Sendable {
         case clear, quiet, silent

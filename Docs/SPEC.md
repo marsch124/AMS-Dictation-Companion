@@ -381,3 +381,14 @@ Fix a word asks before it teaches an everyday word; the pill says what was learn
 - Language packs (see 0.1.1): the buttons "Get it" / "Get language pack" stay as before.
 - Guide: version 0.18.2, 11 December 2026; What's new 0.18.2. How it works and Signs: nothing changed.
 - Not changed: iPhone and iPad, the finished text, keys.
+
+## 0.19 (11 December 2026)
+Mac only: a separate small microphone pill while you dictate.
+- Place: it floats just left of the existing pill, only while listening. The existing pill is unchanged.
+- Sign: laptop = the Mac's own microphone, headphones = Bluetooth (AirPods), microphone = any other (USB, DJI receiver). Dark grey like the pill, white sign.
+- Name: for the first 1.5 seconds it also shows the microphone's short name (for example "MacBook Pro mic"), then shrinks to a round sign only.
+- Not your pick: when the app listens with a different microphone than the one you picked (yours is not connected), the small pill is orange and keeps its name with "— not your pick".
+- Click: the small pill opens a short list of the Mac's microphones, each with its sign and a tick on the one in use. Clicking one switches to it.
+- The list says at the top "Microphone — from the next dictation": the switch applies from the next dictation, not the running one.
+- Not changed: Settings › Microphone and the Microphone card on the Dictate page. iPhone and iPad.
+- Guide: version 0.19, 11 December 2026; How it works parts The pill and Microphone (2 lines each); Signs "Small round pill left of the pill" and "Orange microphone pill" (the orange pill means the picked microphone is missing, like the orange dot "Something is missing"); What's new 0.19.

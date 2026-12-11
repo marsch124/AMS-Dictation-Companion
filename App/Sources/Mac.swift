@@ -663,6 +663,9 @@ final class PillWindow {
 
     func hide() { panel?.orderOut(nil); dragStart = nil }
 
+    /// 0.19: where the pill is on screen (the microphone pill sits just left of it).
+    var frame: NSRect? { panel?.isVisible == true ? panel?.frame : nil }
+
     private func screenArea() -> NSRect? {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
@@ -1024,8 +1027,35 @@ final class MacController: ObservableObject {
     }
 
     private func setPill(_ state: PillState?) {
+        let wasListening = pillState == .listening
         pillState = state
+        if state == .listening, !wasListening {
+            // 0.19: the microphone pill shows the name for 1.5 s, then the sign only.
+            micInfo = MicPillInfo.now()
+            micWide = true
+            micRound += 1
+            let round = micRound
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, self.micWide, self.micRound == round else { return }
+                self.micWide = false
+                self.redrawPill()
+            }
+        } else if state != .listening {
+            micInfo = nil
+            micWide = false
+        }
         redrawPill()
+    }
+
+    /// 0.19: the small microphone pill left of the pill while listening.
+    private let micPill = MicPillWindow()
+    private var micInfo: MicPillInfo?
+    private var micWide = false
+    private var micRound = 0
+
+    private func redrawMicPill() {
+        guard pillState == .listening, let micInfo, let beside = pill.frame else { micPill.hide(); return }
+        micPill.show(MicPillView(info: micInfo, wide: micWide, onTap: { [weak self] in self?.micPill.showMenu() }), beside: beside)
     }
 
     /// 0.12: while the language pop-up (or any menu) is open the pill is not redrawn, or the live words would close it.
@@ -1033,7 +1063,8 @@ final class MacController: ObservableObject {
 
     private func redrawPill() {
         guard !menuOpen else { return }
-        guard let pillState else { pill.hide(); return }
+        guard let pillState else { pill.hide(); micPill.hide(); return }
+        defer { redrawMicPill() }
         pill.show(PillView(state: pillState, level: dictation.level, locked: dictation.locked,
                            language: dictation.language.short, style: dictation.style.name,
                            heard: live.tail, canUndo: undoCount > 0,
