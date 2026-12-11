@@ -400,3 +400,6 @@ Mac only: a separate small microphone pill while you dictate.
 ## 0.19.2 (11 December 2026)
 - Mac recording: `AVCaptureAudioFileOutput` removed. It started before the session ran and wrote ~0.002 s (measured), so the sound check played silence and the full listening often got an empty file (the 0.15.2 live-words fallback hid it). `Recorder` now writes every `AVCaptureAudioDataOutput` buffer itself into an `AVAudioFile` (CAF, the microphone's own format, e.g. 48 kHz Float32) on the sound queue; `stop()` stops the session, then closes the file on that queue. No file when no buffer came. Level from the data output's connection. Measured: 2.016 s for 2 s; a spoken sentence through the Mac speakers was heard by Apple's listener from the file.
 - Microphone pill list: "Sound check, 2 seconds — runs after this dictation" sets `MicTest.startWhenShown`; MacController opens the page Dictate and posts `.micCheckRun`; the Microphone card starts the check (on appear or on that notice).
+
+## 0.19.3 (11 December 2026)
+- Microphone pill: no name phase at the start (the 1.5-second name and its timer are gone); sign only from the start. Round 22 pt (was 32), sign 12 pt semibold (was 17), 4 pt left of the pill (was 6). Not your pick: orange-brown capsule with the name in caption type, 7 pt side padding (was callout, 10).

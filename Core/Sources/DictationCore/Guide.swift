@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.19.2"
+    public static let appVersion = "0.19.3"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -221,6 +221,11 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.19.3", date: "11 December 2026", items: [
+            "Changed (Mac), your ask: the small microphone pill no longer shows the microphone's name for the first 1.5 seconds; it shows only its sign from the start.",
+            "Smaller, your ask: the round pill is 22 points (was 32), the sign 12 points (was 17), the gap to the pill 4 points (was 6).",
+            "Still: when it is not your pick, the pill is orange and shows the name, now in smaller letters with less padding.",
+        ]),
         Release(version: "0.19.2", date: "11 December 2026", items: [
             "Fixed (Mac), your find: the sound check said Heard you clearly but played back nothing. The recording started before the microphone was running and kept almost nothing (0.002 seconds instead of 2).",
             "Now the app writes the sound itself from the very first moment. Measured on this Mac: 2.0 seconds kept out of 2.",

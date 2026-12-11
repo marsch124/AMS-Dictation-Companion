@@ -34,18 +34,19 @@ struct MicPillView: View {
     static let warningText = Color(red: 0.98, green: 0.78, blue: 0.46)
 
     var body: some View {
-        let named = wide || info.notYourPick
+        // 0.19.3, his ask: no name at the start any more — only the sign; the name shows only when it is not your pick.
+        let named = info.notYourPick
         Button(action: onTap) {
-            HStack(spacing: 6) {
-                Image(systemName: info.symbol).font(.system(size: 17, weight: .semibold))
+            HStack(spacing: 4) {
+                Image(systemName: info.symbol).font(.system(size: 12, weight: .semibold))
                 if named {
                     Text(info.notYourPick ? "\(info.name) — not your pick" : info.name)
-                        .font(.callout.weight(.medium)).lineLimit(1).fixedSize()
+                        .font(.caption.weight(.medium)).lineLimit(1).fixedSize()
                 }
             }
             .foregroundStyle(info.notYourPick ? MicPillView.warningText : .white)
-            .padding(.horizontal, named ? 10 : 0)
-            .frame(width: named ? nil : 32, height: 32)
+            .padding(.horizontal, named ? 7 : 0)
+            .frame(width: named ? nil : 22, height: 22)
             // 0.19.1, his ask: see-through, so it stays quiet beside the pill; the sign itself stays solid.
             .background((info.notYourPick ? MicPillView.warningBack : Color(white: 0.2)).opacity(info.notYourPick ? 0.75 : 0.5), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
@@ -84,8 +85,8 @@ final class MicPillWindow {
             panel.contentView = host
             self.host = host
         }
-        let size = host?.fittingSize ?? NSSize(width: 32, height: 32)
-        let frame = NSRect(x: (pill.minX - 6 - size.width).rounded(), y: (pill.midY - size.height / 2).rounded(),
+        let size = host?.fittingSize ?? NSSize(width: 22, height: 22)
+        let frame = NSRect(x: (pill.minX - 4 - size.width).rounded(), y: (pill.midY - size.height / 2).rounded(),
                            width: size.width, height: size.height)
         if frame != panel.frame { panel.setFrame(frame, display: true) }
         if panel.alphaValue != PillLook.solidity { panel.alphaValue = PillLook.solidity }

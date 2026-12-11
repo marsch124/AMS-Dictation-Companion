@@ -1040,16 +1040,9 @@ final class MacController: ObservableObject {
         let wasListening = pillState == .listening
         pillState = state
         if state == .listening, !wasListening {
-            // 0.19: the microphone pill shows the name for 1.5 s, then the sign only.
+            // 0.19: which microphone this dictation listens with (0.19.3: the sign only, no name at the start).
             micInfo = MicPillInfo.now()
-            micWide = true
-            micRound += 1
-            let round = micRound
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                guard let self, self.micWide, self.micRound == round else { return }
-                self.micWide = false
-                self.redrawPill()
-            }
+
         } else if state != .listening {
             micInfo = nil
             micWide = false
@@ -1065,7 +1058,6 @@ final class MacController: ObservableObject {
     private let micPill = MicPillWindow()
     private var micInfo: MicPillInfo?
     private var micWide = false
-    private var micRound = 0
     /// 0.19.2: opens the page Dictate and runs the Microphone card's sound check there.
     private func openMicCheck() {
         MicTest.startWhenShown = true
