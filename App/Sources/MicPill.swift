@@ -111,7 +111,7 @@ final class MicPillWindow {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let check = NSMenuItem(title: "Sound check… (opens after this dictation)", action: #selector(MicMenuTarget.soundCheck(_:)), keyEquivalent: "")
+        let check = NSMenuItem(title: "Sound check, 2 seconds — runs after this dictation", action: #selector(MicMenuTarget.soundCheck(_:)), keyEquivalent: "")
         check.target = target
         check.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)
         menu.addItem(check)
@@ -121,6 +121,8 @@ final class MicPillWindow {
 
 extension Notification.Name {
     static let micCheckWanted = Notification.Name("AMSDictationMicCheckWanted")
+    /// 0.19.2: the page Dictate is open; the Microphone card runs its sound check now.
+    static let micCheckRun = Notification.Name("AMSDictationMicCheckRun")
 }
 
 /// Stores a microphone picked in the small pill's list — the same keys the Microphone card uses.

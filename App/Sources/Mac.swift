@@ -754,8 +754,7 @@ final class MacController: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.pillState == nil {
-                    AppModel.shared.router.part = .dictate
-                    NotificationCenter.default.post(name: .openMainWindow, object: nil)
+                    self.openMicCheck()
                 } else {
                     self.micCheckWanted = true
                 }
@@ -1057,8 +1056,7 @@ final class MacController: ObservableObject {
         }
         if state == nil, micCheckWanted {
             micCheckWanted = false
-            AppModel.shared.router.part = .dictate
-            NotificationCenter.default.post(name: .openMainWindow, object: nil)
+            self.openMicCheck()
         }
         redrawPill()
     }
@@ -1068,6 +1066,14 @@ final class MacController: ObservableObject {
     private var micInfo: MicPillInfo?
     private var micWide = false
     private var micRound = 0
+    /// 0.19.2: opens the page Dictate and runs the Microphone card's sound check there.
+    private func openMicCheck() {
+        MicTest.startWhenShown = true
+        AppModel.shared.router.part = .dictate
+        NotificationCenter.default.post(name: .openMainWindow, object: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .micCheckRun, object: nil) }
+    }
+
     /// 0.19.1: Sound check was picked in the microphone pill's list; the Dictate page opens when the pill goes away.
     private var micCheckWanted = false
 

@@ -16,6 +16,8 @@ final class MicTest: NSObject, ObservableObject {
     @Published private(set) var level: Float = 0
 
     static let seconds: Double = 2
+    /// 0.19.2: set by the microphone pill's Sound check; the Microphone card starts the check when it shows.
+    static var startWhenShown = false
     private var recorder: Recorder?
     private var player: AVAudioPlayer?
     private var round = 0
@@ -147,6 +149,13 @@ struct MicCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("micCard")
         .onDisappear { test.stop() }
+        #if os(macOS)
+        // 0.19.2: Sound check picked in the microphone pill's list runs by itself once this card shows.
+        .onAppear { if MicTest.startWhenShown { MicTest.startWhenShown = false; test.start() } }
+        .onReceive(NotificationCenter.default.publisher(for: .micCheckRun)) { _ in
+            if MicTest.startWhenShown { MicTest.startWhenShown = false; test.start() }
+        }
+        #endif
         // A dictation started by the key or the keyboard ends a running check, so the two never share the microphone.
         .onChange(of: dictation.phase) { _, now in
             if now != .idle, test.isRunning { test.stop() }

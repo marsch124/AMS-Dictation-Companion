@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.19.1"
+    public static let appVersion = "0.19.2"
     public static let date = "11 December 2026"
 
     // MARK: - How it works
@@ -221,6 +221,12 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.19.2", date: "11 December 2026", items: [
+            "Fixed (Mac), your find: the sound check said Heard you clearly but played back nothing. The recording started before the microphone was running and kept almost nothing (0.002 seconds instead of 2).",
+            "Now the app writes the sound itself from the very first moment. Measured on this Mac: 2.0 seconds kept out of 2.",
+            "The same fix helps every dictation on the Mac: the full listening now always gets the whole recording, not only the live words.",
+            "Easier, your ask: Sound check in the small microphone pill's list now runs by itself. Once the dictation is over, the page Dictate opens and the 2-second check starts.",
+        ]),
         Release(version: "0.19.1", date: "11 December 2026", items: [
             "Changed (Mac), your ask: the small microphone pill is see-through, so it stays quiet beside the pill. Its sign stays solid; orange stays a little stronger.",
             "New, your ask: its list has a Sound check line at the bottom. Pick it and the page Dictate opens with the Microphone card as soon as this dictation is over.",

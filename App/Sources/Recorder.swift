@@ -67,9 +67,12 @@ final class Recorder: NSObject {
     nonisolated(unsafe) static var soundTap: ((AVAudioPCMBuffer) -> Void)?
     private let soundQueue = DispatchQueue(label: "dictation.sound")
     private var session: AVCaptureSession?
-    private var output: AVCaptureAudioFileOutput?
-    private var finished: CheckedContinuation<Void, Never>?
-    private let lock = NSLock()
+    /// 0.19.2: the sound is written by the app itself from the first buffer on. Before, a file output started
+    /// recording before the microphone was running and often wrote almost nothing (0.002 s): an empty sound check,
+    /// and dictations that only worked thanks to the live words.
+    private var data: AVCaptureAudioDataOutput?
+    private var writeURL: URL?
+    private var writing: AVAudioFile?
 
     /// 0.17: every microphone the Mac offers, the Mac's own first.
     static func microphones() -> [AVCaptureDevice] {
@@ -116,20 +119,15 @@ final class Recorder: NSObject {
         guard let device = Recorder.device() else { throw RecordError.noMicrophone }
         let session = AVCaptureSession()
         let input = try AVCaptureDeviceInput(device: device)
-        let output = AVCaptureAudioFileOutput()
-        output.audioSettings = Recorder.settings
-        guard session.canAddInput(input), session.canAddOutput(output) else { throw RecordError.noMicrophone }
-        session.addInput(input)
-        session.addOutput(output)
         let data = AVCaptureAudioDataOutput()
-        if session.canAddOutput(data) {
-            data.setSampleBufferDelegate(self, queue: soundQueue)
-            session.addOutput(data)
-        }
+        guard session.canAddInput(input), session.canAddOutput(data) else { throw RecordError.noMicrophone }
+        session.addInput(input)
+        soundQueue.sync { writeURL = url; writing = nil }
+        data.setSampleBufferDelegate(self, queue: soundQueue)
+        session.addOutput(data)
         session.startRunning()
-        output.startRecording(to: url, outputFileType: .caf, recordingDelegate: self)
         self.session = session
-        self.output = output
+        self.data = data
         #else
         let audio = AVAudioSession.sharedInstance()
         try audio.setCategory(.record, mode: .default)
@@ -154,7 +152,7 @@ final class Recorder: NSObject {
 
     private func currentLevel() -> Float? {
         #if os(macOS)
-        return output?.connections.first?.audioChannels.first?.averagePowerLevel
+        return data?.connections.first?.audioChannels.first?.averagePowerLevel
         #else
         guard let recorder else { return nil }
         recorder.updateMeters()
@@ -169,20 +167,18 @@ final class Recorder: NSObject {
         let url = self.url
         self.url = nil
         #if os(macOS)
-        guard let output = self.output, let session = self.session else { return nil }
-        self.output = nil
+        guard let session = self.session else { return nil }
         self.session = nil
-        // The file is only complete once the output says so; reading it earlier gave an empty file (0.1.1).
-        let closed: Void? = await withTimeLimit(3) { [weak self] in
-            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                guard let self else { done.resume(); return }
-                self.lock.lock(); self.finished = done; self.lock.unlock()
-                output.stopRecording()
-            }
-            return ()
-        }
-        if closed == nil { lock.lock(); let waiting = finished; finished = nil; lock.unlock(); waiting?.resume() }
+        self.data = nil
         session.stopRunning()
+        // Closing the file on the sound queue, after its last buffer, makes it complete.
+        let wrote: Bool = soundQueue.sync {
+            let any = writing != nil
+            writing = nil
+            writeURL = nil
+            return any
+        }
+        guard wrote else { Recorder.remove(url); return nil }
         #else
         guard let recorder else { return nil }
         recorder.stop()
@@ -197,29 +193,27 @@ final class Recorder: NSObject {
     }
 }
 
-#if os(macOS)
-extension Recorder: AVCaptureFileOutputRecordingDelegate {
-    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL,
-                    from connections: [AVCaptureConnection], error: Error?) {
-        lock.lock(); let waiting = finished; finished = nil; lock.unlock()
-        waiting?.resume()
-    }
-}
-#endif
 
 #if os(macOS)
 extension Recorder: AVCaptureAudioDataOutputSampleBufferDelegate {
     /// 0.5: hands the live sound to the preview listener; the file recording is not touched.
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard let tap = Recorder.soundTap,
-              let description = CMSampleBufferGetFormatDescription(sampleBuffer) else { return }
+        guard let description = CMSampleBufferGetFormatDescription(sampleBuffer) else { return }
         let format = AVAudioFormat(cmAudioFormatDescription: description)
         let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sampleBuffer))
         guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
         buffer.frameLength = frames
         guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames),
                                                            into: buffer.mutableAudioBufferList) == noErr else { return }
-        tap(buffer)
+        // 0.19.2: every buffer goes into the recording (runs on the sound queue, like start/stop's file handling).
+        if let url = writeURL {
+            if writing == nil {
+                writing = try? AVAudioFile(forWriting: url, settings: format.settings, commonFormat: format.commonFormat,
+                                           interleaved: format.isInterleaved)
+            }
+            try? writing?.write(from: buffer)
+        }
+        Recorder.soundTap?(buffer)
     }
 }
 #endif
