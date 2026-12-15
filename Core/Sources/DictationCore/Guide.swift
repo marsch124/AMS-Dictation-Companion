@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.20.2"
-    public static let date = "11 December 2026"
+    public static let appVersion = "0.21"
+    public static let date = "15 December 2026"
 
     // MARK: - How it works
 
@@ -60,6 +60,7 @@ public enum Guide {
             "New words roll in at the bottom line; the text is a quick preview and the finished text can differ.",
             "Before you say anything, the top line says Listening… and the bottom line shows the hint \"click or press: ⇧ style · ⌃ language\".",
             "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
+            "That space comes only when a letter, digit or mark stands right before the cursor — never after a space, a new line or in an empty box.",
             "On the left five thin coloured bars show the sound; on the right two small chips show the style (blue) and the language (purple: AUTO, EN, SV or DE).",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked, or click a chip.",
             "Click the blue chip for the next style, or tap the purple chip to choose the language from a small menu: English · EN, Svenska · SV, Deutsch · DE.",
@@ -227,6 +228,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.21", date: "15 December 2026", items: [
+            "Mac, your find: a space was typed in front of almost every dictation. Before: dictating again into the same app within a minute always typed a space first, without looking at what was already there — so you got a space after Return, on a new line, in an empty box, or after a space you had typed yourself.",
+            "Now: the app first reads the one character right before the cursor. The space goes in only when that is a letter, a digit or a mark such as a full stop or comma.",
+            "No space after a space, after a new line, at the start of an empty box, or right after an opening bracket or quote.",
+            "If the app cannot read the box (some apps do not allow it), no space is typed at all. Before: a space was typed anyway.",
+            "Unchanged: the first dictation into an app, or one after more than a minute, never gets a space; no space before . , ; : ! ? ) and similar marks.",
+            "How it works: the part The pill has one more line on when the space comes. Signs in this app: nothing new.",
+        ]),
         Release(version: "0.20.2", date: "11 December 2026", items: [
             "Mac, your find: Sound check in the microphone pill's list waited far too long, or seemed not to work. Before: it waited until the dictation was over and the pill had gone (6 seconds more), then opened the big window and ran the check there. Now: it starts at once, right in the pill, and no window opens.",
             "The list line now reads Sound check now, 2 seconds — stops this dictation. Picking it throws the running dictation away; nothing is typed.",

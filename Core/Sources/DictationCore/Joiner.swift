@@ -7,13 +7,23 @@ public enum Joiner {
 
     /// Pick 1: a space goes first when you dictate again into the same app within a minute — so two texts never
     /// run together ("…nowOkay") — unless the new text starts with a mark that hugs the word before (. , ! ? …).
-    public static func needsSpace(previousApp: String?, previousAt: Date?, app: String, now: Date, text: String) -> Bool {
+    /// 0.21: and only when the character right before the cursor is a letter, digit or mark. Nothing before it
+    /// (empty box, start of a line), a space, a new line, an opening bracket or quote — or a box the app cannot
+    /// read (`before` is nil) — means no space.
+    public static func needsSpace(previousApp: String?, previousAt: Date?, app: String, now: Date, text: String,
+                                  before: Character?) -> Bool {
         guard let previousApp, let previousAt, !app.isEmpty, previousApp == app else { return false }
         let gap = now.timeIntervalSince(previousAt)
         guard gap >= 0, gap <= within, let first = text.first else { return false }
         if first.isWhitespace || first.isNewline { return false }
-        return !".,;:!?)…»”'’".contains(first)
+        guard let before, !before.isWhitespace, !before.isNewline, !opening.contains(before) else { return false }
+        return !hugging.contains(first)
     }
+
+    /// Marks that hug the word before them: no space goes in front.
+    static let hugging = ".,;:!?)…»”'’"
+    /// Marks that open: no space goes after them.
+    static let opening = "([{«“‘\"/-–—"
 
     /// Pick 5: the last few words heard, for the pill while you speak ("…" in front when there were more).
     public static func tail(_ text: String, words: Int = 7) -> String {

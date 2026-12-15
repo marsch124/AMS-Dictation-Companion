@@ -4,11 +4,25 @@ import XCTest
 final class JoinerTests: XCTestCase {
     func testSpaceOnlyForTheSameAppWithinAMinute() {
         let t = Date(timeIntervalSince1970: 1_000)
-        XCTAssertTrue(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 30, text: "Okay"))
-        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Mail", now: t + 30, text: "Okay"))
-        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 61, text: "Okay"))
-        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 5, text: ", and Annika"))
-        XCTAssertFalse(Joiner.needsSpace(previousApp: nil, previousAt: nil, app: "Notes", now: t, text: "Okay"))
+        XCTAssertTrue(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 30, text: "Okay", before: "w"))
+        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Mail", now: t + 30, text: "Okay", before: "w"))
+        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 61, text: "Okay", before: "w"))
+        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 5, text: ", and Annika", before: "w"))
+        XCTAssertFalse(Joiner.needsSpace(previousApp: nil, previousAt: nil, app: "Notes", now: t, text: "Okay", before: "w"))
+    }
+
+    func testSpaceOnlyWhenAWordStandsBeforeTheCursor() {
+        let t = Date(timeIntervalSince1970: 1_000)
+        func space(_ before: Character?) -> Bool {
+            Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 10, text: "Okay", before: before)
+        }
+        XCTAssertTrue(space("w"))
+        XCTAssertTrue(space("."))
+        XCTAssertTrue(space("7"))
+        XCTAssertFalse(space(nil))      // empty box, or the box cannot be read
+        XCTAssertFalse(space(" "))      // a space is already there
+        XCTAssertFalse(space("\n"))     // after Return
+        XCTAssertFalse(space("("))      // right after an opening bracket
     }
 
     func testTailKeepsTheLastWords() {
