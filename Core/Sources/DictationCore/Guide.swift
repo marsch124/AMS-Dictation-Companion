@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.21"
+    public static let appVersion = "0.22"
     public static let date = "15 December 2026"
 
     // MARK: - How it works
@@ -61,6 +61,7 @@ public enum Guide {
             "Before you say anything, the top line says Listening… and the bottom line shows the hint \"click or press: ⇧ style · ⌃ language\".",
             "Dictate again into the same app within a minute and a space is typed first, so texts never run together.",
             "That space comes only when a letter, digit or mark stands right before the cursor — never after a space, a new line or in an empty box.",
+            "In the middle of a sentence the first word starts small; after . ! ? a new line or in an empty box it keeps its capital (Mac; not in German).",
             "On the left five thin coloured bars show the sound; on the right two small chips show the style (blue) and the language (purple: AUTO, EN, SV or DE).",
             "Tap Shift to change the style and Control to change the language, while you hold or when it is locked, or click a chip.",
             "Click the blue chip for the next style, or tap the purple chip to choose the language from a small menu: English · EN, Svenska · SV, Deutsch · DE.",
@@ -228,6 +229,15 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.22", date: "15 December 2026", items: [
+            "Mac, your pick from the ideas: a capital only at the start of a sentence. Before: every dictation began with a capital, also in the middle of a sentence (\"I think That is fine\"). Now: the app reads the text before the cursor, and when the sentence is still going, the first word starts small (\"I think that is fine\").",
+            "The capital stays after . ! ? or … (also with a closing quote or bracket after it), after a new line, at the start of a list item (- • * 1.), and in an empty box.",
+            "The capital also stays for I and I'm, for words with more capitals (NASA), for words in My words, for English days, months and languages (Monday, January, English), and for names of people, places and companies that the Mac recognises.",
+            "German is left alone, because its nouns always start with a capital. English and Swedish follow the new rule.",
+            "If the app cannot read the box, the text is typed as it was heard, capital and all.",
+            "The text kept in Texts is changed the same way, so Fix last dictation still finds it in your box.",
+            "How it works: the part The pill has one more line on the capital. Signs in this app: nothing new.",
+        ]),
         Release(version: "0.21", date: "15 December 2026", items: [
             "Mac, your find: a space was typed in front of almost every dictation. Before: dictating again into the same app within a minute always typed a space first, without looking at what was already there — so you got a space after Return, on a new line, in an empty box, or after a space you had typed yourself.",
             "Now: the app first reads the one character right before the cursor. The space goes in only when that is a letter, a digit or a mark such as a full stop or comma.",

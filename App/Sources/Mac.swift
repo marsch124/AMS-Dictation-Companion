@@ -246,31 +246,34 @@ enum TextMender {
         return got.location == range.location && got.length == range.length
     }
 
-    /// 0.21: the one character right before the cursor in the box you are writing in; nil when nothing is before it
-    /// or the box cannot be read (then no space is typed).
-    static func characterBeforeCursor() -> Character? {
+    /// 0.21: the text right before the cursor in the box you are writing in (0.22: up to `max` letters, for the
+    /// space and the capital); "" when the cursor is at the very start, nil when the box cannot be read.
+    static func textBeforeCursor(max: Int = 40) -> String? {
         guard AXIsProcessTrusted(), let element = focusedElement() else { return nil }
         AXUIElementSetMessagingTimeout(element, 0.25)   // a hung app must not hold up the typing
         var selected: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &selected) == .success,
               let selected, CFGetTypeID(selected) == AXValueGetTypeID() else { return nil }
         var range = CFRange()
-        guard AXValueGetValue(selected as! AXValue, .cfRange, &range), range.location > 0 else { return nil }
-        // Ask the box for the one letter before the cursor; fall back to its whole text.
-        var one = CFRange(location: range.location - 1, length: 1)
-        if let ax = AXValueCreate(.cfRange, &one) {
+        guard AXValueGetValue(selected as! AXValue, .cfRange, &range), range.location >= 0 else { return nil }
+        if range.location == 0 { return "" }
+        // Ask the box for the letters before the cursor; fall back to its whole text.
+        let count = min(max, range.location)
+        var want = CFRange(location: range.location - count, length: count)
+        if let ax = AXValueCreate(.cfRange, &want) {
             var piece: CFTypeRef?
             if AXUIElementCopyParameterizedAttributeValue(element, kAXStringForRangeParameterizedAttribute as CFString,
                                                           ax, &piece) == .success,
-               let letter = (piece as? String)?.last {
-                return letter
+               let words = piece as? String, !words.isEmpty {
+                return words
             }
         }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
               let text = value as? NSString, range.location <= text.length else { return nil }
-        let start = text.rangeOfComposedCharacterSequence(at: range.location - 1)
-        return text.substring(with: start).last
+        // Whole letters only (an emoji is two units): widen to full characters before cutting.
+        let cut = text.rangeOfComposedCharacterSequences(for: NSRange(location: range.location - count, length: count))
+        return text.substring(with: cut)
     }
 
     /// The text box that has the keyboard in the front app. Apps built on Chrome (Electron) show their boxes only
@@ -1020,9 +1023,14 @@ final class MacController: ObservableObject {
         let now = Date()
         // 0.21: the box is read only when the app in front is still the one the text goes to.
         let front = NSWorkspace.shared.frontmostApplication?.localizedName
-        let before = front == entry.app ? TextMender.characterBeforeCursor() : nil
+        let before = front == entry.app ? TextMender.textBeforeCursor() : nil
+        // 0.22: a capital only at the start of a sentence; the text kept in Texts changes with it, so Fix finds it.
+        var entry = entry
+        let adjusted = Capitals.adjust(entry.text, before: before, language: entry.language,
+                                       keep: store.library.liveWords.map(\.text))
+        if adjusted != entry.text { entry.text = adjusted; store.add(entry) }
         let space = Joiner.needsSpace(previousApp: lastTyped?.app, previousAt: lastTyped?.at, app: entry.app,
-                                      now: now, text: entry.text, before: before)
+                                      now: now, text: entry.text, before: before?.last)
         let text = (space ? " " : "") + entry.text
         let typed = Inserter.insert(text)
         lastTyped = typed ? (entry.app, now) : nil
