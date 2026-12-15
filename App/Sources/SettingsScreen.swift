@@ -47,6 +47,13 @@ struct SettingsScreen: View {
                 }
                 Text("The pill shows at the bottom of your screen, left of the middle, while you speak. 0 % is solid.")
                     .font(.footnote).foregroundStyle(.secondary)
+                // 0.23, his pick: the space between dictations can be turned off.
+                Toggle("Space between dictations", isOn: $spaceBetween)
+                    .accessibilityIdentifier("settings.spaceBetween")
+                Text(spaceBetween
+                     ? "On: dictating again into the same app within a minute types a space first, but only after a word or mark."
+                     : "Off: no space is ever typed in front of a dictation.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 // 0.20: Pill place (drag + Put back) removed.
                 Toggle("Start when the Mac starts", isOn: Binding(get: { mac.startsAtLogin }, set: { mac.setStartsAtLogin($0) }))
                     .accessibilityIdentifier("settings.login")
@@ -232,6 +239,7 @@ struct SettingsScreen: View {
 
     #if os(macOS)
     @AppStorage(PillLook.key) private var pillSeeThrough = PillLook.standard
+    @AppStorage(Joiner.switchKey) private var spaceBetween = true
     #endif
 
     #endif

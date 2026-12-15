@@ -11,14 +11,17 @@ public enum Joiner {
     /// (empty box, start of a line), a space, a new line, an opening bracket or quote — or a box the app cannot
     /// read (`before` is nil) — means no space.
     public static func needsSpace(previousApp: String?, previousAt: Date?, app: String, now: Date, text: String,
-                                  before: Character?) -> Bool {
-        guard let previousApp, let previousAt, !app.isEmpty, previousApp == app else { return false }
+                                  before: Character?, on: Bool = true) -> Bool {
+        guard on, let previousApp, let previousAt, !app.isEmpty, previousApp == app else { return false }
         let gap = now.timeIntervalSince(previousAt)
         guard gap >= 0, gap <= within, let first = text.first else { return false }
         if first.isWhitespace || first.isNewline { return false }
         guard let before, !before.isWhitespace, !before.isNewline, !opening.contains(before) else { return false }
         return !hugging.contains(first)
     }
+
+    /// 0.23: the Settings switch "Space between dictations" (on unless turned off).
+    public static let switchKey = "spaceBetween"
 
     /// Marks that hug the word before them: no space goes in front.
     static let hugging = ".,;:!?)…»”'’"

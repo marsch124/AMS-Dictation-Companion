@@ -23,6 +23,8 @@ final class JoinerTests: XCTestCase {
         XCTAssertFalse(space(" "))      // a space is already there
         XCTAssertFalse(space("\n"))     // after Return
         XCTAssertFalse(space("("))      // right after an opening bracket
+        XCTAssertFalse(Joiner.needsSpace(previousApp: "Notes", previousAt: t, app: "Notes", now: t + 10, text: "Okay",
+                                         before: "w", on: false))   // switch off in Settings
     }
 
     func testTailKeepsTheLastWords() {

@@ -1030,7 +1030,8 @@ final class MacController: ObservableObject {
                                        keep: store.library.liveWords.map(\.text))
         if adjusted != entry.text { entry.text = adjusted; store.add(entry) }
         let space = Joiner.needsSpace(previousApp: lastTyped?.app, previousAt: lastTyped?.at, app: entry.app,
-                                      now: now, text: entry.text, before: before?.last)
+                                      now: now, text: entry.text, before: before?.last,
+                                      on: UserDefaults.standard.object(forKey: Joiner.switchKey) as? Bool ?? true)
         let text = (space ? " " : "") + entry.text
         let typed = Inserter.insert(text)
         lastTyped = typed ? (entry.app, now) : nil

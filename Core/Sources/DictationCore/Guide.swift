@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.22"
+    public static let appVersion = "0.23"
     public static let date = "15 December 2026"
 
     // MARK: - How it works
@@ -53,6 +53,7 @@ public enum Guide {
         Part(key: "pill", title: "The pill", picture: "guide-pill", lines: [
             "While you speak, a small dark pill shows at the bottom of the screen, a quarter of the way in from the left, out of the way of text fields.",
             "Settings › Pill see-through makes it see-through, from 0 % (solid) to 70 %.",
+            "Settings › Space between dictations turns that space off; then no space is ever typed in front of a dictation.",
             "The pill cannot be dragged; it always sits at the bottom, a quarter of the screen in from the left, 14 points up.",
             "After 5 minutes of listening, the app stops by itself and types the text; the pill says \"Typed in — stopped after 5 minutes\".",
             "If Writing… takes too long, the app types the live words you saw and the pill says \"Took too long — typed the words seen while you spoke\".",
@@ -229,6 +230,14 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.23", date: "15 December 2026", items: [
+            "Mac, your pick from the ideas: a switch Space between dictations in Settings, under Pill see-through. Before: the space could not be turned off.",
+            "On (as before, the standard): dictating again into the same app within a minute types a space first, but only after a word or mark (0.21).",
+            "Off: no space is ever typed in front of a dictation; you put spaces in yourself.",
+            "The grey line under the switch says which of the two is in use.",
+            "Capitals at the start of a sentence (0.22) work the same with the switch on or off.",
+            "How it works: the part The pill has one more line on the switch. Signs in this app: nothing new.",
+        ]),
         Release(version: "0.22", date: "15 December 2026", items: [
             "Mac, your pick from the ideas: a capital only at the start of a sentence. Before: every dictation began with a capital, also in the middle of a sentence (\"I think That is fine\"). Now: the app reads the text before the cursor, and when the sentence is still going, the first word starts small (\"I think that is fine\").",
             "The capital stays after . ! ? or … (also with a closing quote or bracket after it), after a new line, at the start of a list item (- • * 1.), and in an empty box.",
