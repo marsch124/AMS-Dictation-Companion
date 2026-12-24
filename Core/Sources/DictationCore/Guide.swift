@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.23"
-    public static let date = "15 December 2026"
+    public static let appVersion = "0.24"
+    public static let date = "24 December 2026"
 
     // MARK: - How it works
 
@@ -230,6 +230,22 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.24", date: "24 December 2026", items: [
+            "Your two asks: a search field on My words, and Escape closes the window on the Mac.",
+            "My words, new: a field Search words under the Add word button, on Mac, iPhone and iPad. Before: the only way to find a word was to scroll the whole list.",
+            "Type a few letters and the list shows only the words that match, in the word itself or in what it was heard as.",
+            "Capitals and accents do not matter: goteborg finds Göteborg.",
+            "The grey cross at the end of the field empties it and brings the whole list back.",
+            "When nothing matches, the list says No word matches and shows what you typed.",
+            "The field shows only when you have at least one word, and it is empty again each time you come back to the page.",
+            "When you add or change a word that the letters in the field would hide, the field is emptied, so you see the word in the list.",
+            "Mac, new: the Escape key closes the big window, and the keyboard goes back to the app you were in. Before: Escape did nothing there; only the red button closed it.",
+            "With letters in the search field, the first Escape empties the field and the next one closes the window.",
+            "While the app listens or writes, Escape only stops the dictation, as before; the window stays open.",
+            "Pop-up forms such as Edit word, and the small windows Add word and Fix last dictation, keep their own Cancel on Escape, as before.",
+            "Fixed: the line No words yet on an empty My words page now sits in the middle of the list. Before, it lay over the grey line at the bottom.",
+            "How it works and Signs in this app are not changed in this version; they are brought up to date after 31 December.",
+        ]),
         Release(version: "0.23", date: "15 December 2026", items: [
             "Mac, your pick from the ideas: a switch Space between dictations in Settings, under Pill see-through. Before: the space could not be turned off.",
             "On (as before, the standard): dictating again into the same app within a minute types a space first, but only after a word or mark (0.21).",

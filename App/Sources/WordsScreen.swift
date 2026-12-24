@@ -4,12 +4,43 @@ import DictationCore
 /// "My words": names and special words that must be spelled exactly right.
 struct WordsScreen: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject private var search: WordSearchBox
     @State private var editing: Word?
 
     private var colour: Color { Part.words.colour }
 
+    /// 0.24: a field to find a word, by itself or by what it was heard as. Only when there are words.
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(colour)
+            TextField("Search words", text: $search.text)
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                #endif
+                .accessibilityIdentifier("wordsList.search")
+            if !search.text.isEmpty {
+                Button { search.text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier("wordsList.search.clear")
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 12)
+    }
+
     var body: some View {
-        VStack(spacing: 8) {
+        // The sorted list once per redraw, not once per use: it is sorted anew each time it is asked for.
+        let all = store.library.liveWords
+        let shown = WordSearch.matches(all, search.text)
+        return VStack(spacing: 8) {
             Button {
                 editing = Word(text: "")
             } label: {
@@ -20,8 +51,11 @@ struct WordsScreen: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
 
+            // Also while it holds text: the last word can be removed during a search, and the field must not vanish full.
+            if !all.isEmpty || !search.text.isEmpty { searchField }
+
             List {
-                ForEach(store.library.liveWords) { word in
+                ForEach(shown) { word in
                     Button { editing = word } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(word.text).font(.body).foregroundStyle(.primary)
@@ -42,21 +76,36 @@ struct WordsScreen: View {
                 }
             }
             .accessibilityIdentifier("wordsList")
+            // 0.24: the two "nothing here" lines sit in the middle of the list (before, the first lay over the grey line below).
+            .overlay {
+                if all.isEmpty {
+                    Text("No words yet. Add names and special words it must spell right.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(24)
+                } else if shown.isEmpty {
+                    Text("No word matches \u{201C}\(search.text.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(24)
+                        .accessibilityIdentifier("wordsList.noMatch")
+                }
+            }
             Text("The listening learns these words from your next dictation on.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.bottom, 6)
-            .overlay {
-                if store.library.liveWords.isEmpty {
-                    Text("No words yet. Add names and special words it must spell right.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center).padding(24)
-                }
-            }
         }
         .navigationTitle(Part.words.title)
+        // (The search is emptied in RootView when the page is left or the window closes.)
         .sheet(item: $editing) { word in
             WordEditor(word: word).environmentObject(store)
+        }
+        // A word just added or changed that the search would hide: the search is emptied, so it is seen in the list
+        // (otherwise it looks as if Save did nothing).
+        .onChange(of: editing) { before, now in
+            guard now == nil, let before, !search.text.isEmpty,
+                  let saved = store.library.liveWords.first(where: { $0.id == before.id }),
+                  WordSearch.matches([saved], search.text).isEmpty else { return }
+            search.text = ""
         }
     }
 }

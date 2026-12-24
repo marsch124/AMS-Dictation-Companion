@@ -727,6 +727,8 @@ final class MacController: ObservableObject {
     private var gesture = KeyGesture()
     private var pendingStart: DispatchWorkItem?
     private var pillState: PillState?
+    /// 0.24: when Escape last stopped a dictation (seconds since start-up; 0 = never).
+    private(set) var escapeStoppedAt: TimeInterval = 0
     private var watchers: [Any] = []
     private var timer: Timer?
     /// 0.5: the last text typed — for the space before the next one (same app, within a minute) and for Undo.
@@ -879,6 +881,9 @@ final class MacController: ObservableObject {
                 if undoCount > 0, !gesture.isListening { undoCount = 0; if case .done = pillState { redrawPill() } }
             }
             guard gesture.isListening else { return }
+            // 0.24: this Escape stops a dictation. The big window's own Escape (EscapeCloses) may see the same press
+            // a moment later, when the app is idle again — the stamp tells it the press is already used.
+            if code == 53 { escapeStoppedAt = ProcessInfo.processInfo.systemUptime }
             perform(gesture.handle(code == 53 ? .escape : .otherKey, at: now))
         case .combo(let code):
             // Only while the pill offers the buttons (the 6 seconds after a dictation).
@@ -1252,6 +1257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             AppModel.shared.mac.start()
             AppModel.shared.whisper.start()   // loads Whisper when it is switched on (0.2)
+            EscapeCloses.install()            // 0.24: Escape closes the big window
             // Pictures and screen tests: `-open:fixLast|addWord` opens that small window at start.
             switch Launch.value("open") {
             case "fixLast": AppModel.shared.mac.showFix()
