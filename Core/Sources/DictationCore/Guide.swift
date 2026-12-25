@@ -6,7 +6,7 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.25"
+    public static let appVersion = "0.26"
     public static let date = "25 December 2026"
 
     // MARK: - How it works
@@ -230,6 +230,13 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.26", date: "25 December 2026", items: [
+            "Your pick from the ideas: a count to the right of the search field on My words, Texts and Short phrases, on Mac, iPhone and iPad. Before: these pages showed no number.",
+            "With an empty field it says how many there are, such as 41 words.",
+            "While you search it says how many match, such as 3 of 41 words.",
+            "With the very large text sizes of the iPhone and iPad, the count stands under the field.",
+            "How it works and Signs in this app are not changed in this version; they are brought up to date after 31 December.",
+        ]),
         Release(version: "0.25", date: "25 December 2026", items: [
             "Your pick from the ideas: the search field of My words is now also on Texts and Short phrases, on Mac, iPhone and iPad. Before: you had to scroll through both lists.",
             "Texts, new: Search texts at the top looks in what you dictated and in the name of the app it went to, such as Mail. The days stay as headings.",

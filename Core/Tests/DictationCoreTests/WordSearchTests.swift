@@ -29,6 +29,14 @@ final class WordSearchTests: XCTestCase {
         XCTAssertEqual(WordSearch.matches(phrases, "").count, 1)
     }
 
+    func testCountBesideTheField() {
+        XCTAssertEqual(WordSearch.count(shown: 41, of: 41, typed: "", one: "word"), "41 words")
+        XCTAssertEqual(WordSearch.count(shown: 41, of: 41, typed: "  ", one: "word"), "41 words")
+        XCTAssertEqual(WordSearch.count(shown: 3, of: 41, typed: "br", one: "word"), "3 of 41 words")
+        XCTAssertEqual(WordSearch.count(shown: 0, of: 1, typed: "zz", one: "text"), "0 of 1 text")
+        XCTAssertEqual(WordSearch.count(shown: 1, of: 1, typed: "", one: "phrase"), "1 phrase")
+    }
+
     func testEscapeClearsTheSearchFirstThenClosesTheBigWindow() {
         XCTAssertEqual(EscapeKey.action(bigWindow: true, formOpen: false, composing: false, dictating: false, searching: false), .closeWindow)
         XCTAssertEqual(EscapeKey.action(bigWindow: true, formOpen: false, composing: false, dictating: false, searching: true), .clearSearch)

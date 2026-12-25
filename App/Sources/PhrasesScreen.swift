@@ -24,7 +24,7 @@ struct PhrasesScreen: View {
             .padding(.top, 8)
 
             // 0.25: as on My words; also while it holds text, so it never vanishes full.
-            if !all.isEmpty || !search.text.isEmpty { SearchField(prompt: "Search phrases", colour: colour, list: "phrasesList") }
+            if !all.isEmpty || !search.text.isEmpty { SearchField(one: "phrase", colour: colour, list: "phrasesList", shown: shown.count, total: all.count) }
 
             List {
                 ForEach(shown) { phrase in

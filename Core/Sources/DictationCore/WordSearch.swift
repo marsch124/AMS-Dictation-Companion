@@ -24,6 +24,13 @@ public enum WordSearch {
         return items.filter { fields($0).contains { fold($0).contains(query) } }
     }
 
+    /// 0.26: the count beside the field: "41 words", and while something is typed "3 of 41 words". `one` is "word".
+    public static func count(shown: Int, of total: Int, typed: String, one: String) -> String {
+        let name = total == 1 ? one : one + "s"
+        let searching = !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return searching ? "\(shown) of \(total) \(name)" : "\(total) \(name)"
+    }
+
     static func fold(_ text: String) -> String {
         // A curly apostrophe (the iPhone types it by itself) counts as a straight one.
         text.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")

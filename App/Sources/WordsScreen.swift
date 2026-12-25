@@ -25,7 +25,7 @@ struct WordsScreen: View {
             .padding(.top, 8)
 
             // Also while it holds text: the last word can be removed during a search, and the field must not vanish full.
-            if !all.isEmpty || !search.text.isEmpty { SearchField(prompt: "Search words", colour: colour, list: "wordsList") }
+            if !all.isEmpty || !search.text.isEmpty { SearchField(one: "word", colour: colour, list: "wordsList", shown: shown.count, total: all.count) }
 
             List {
                 ForEach(shown) { word in

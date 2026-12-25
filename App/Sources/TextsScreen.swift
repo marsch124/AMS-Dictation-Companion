@@ -45,11 +45,12 @@ struct TextsScreen: View {
 
     var body: some View {
         let all = store.library.liveTexts
-        let days = byDay(WordSearch.matches(all, search.text))
+        let found = WordSearch.matches(all, search.text)
+        let days = byDay(found)
         return VStack(spacing: 8) {
             // 0.25: as on My words; also while it holds text, so it never vanishes full.
             if !all.isEmpty || !search.text.isEmpty {
-                SearchField(prompt: "Search texts", colour: colour, list: "textsList").padding(.top, 8)
+                SearchField(one: "text", colour: colour, list: "textsList", shown: found.count, total: all.count).padding(.top, 8)
             }
             list(all: all, days: days)
         }

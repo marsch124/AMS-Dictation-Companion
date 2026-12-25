@@ -456,3 +456,8 @@ Mac only. Build 52.
 - Short phrases: "Search phrases" under Add phrase; a saved phrase the search would hide empties the search.
 - Escape (Mac): first press empties the field on all three pages.
 - Data test: `testSearchFindsTextsAndPhrases`. How it works and Signs are owed after 31 Dec (with those of 0.24).
+
+## 0.26 (60) — 25 Dec 2026
+- His pick: a count to the right of the search field on My words, Texts and Short phrases (all devices). Rule `WordSearch.count(shown:of:typed:one:)` (Core): empty field (or only spaces) = "41 words"; otherwise "3 of 41 words"; "1 word" / "0 of 1 text" in the singular. The total is the live (not removed) items.
+- Look: subheadline, secondary, even-width digits, one line, never shortened (the field gives way; at accessibility text sizes the count stands under the field, by `AnyLayout`, so the field keeps the keyboard); id `<list>.count`; hidden when the list is empty. `SearchField` now takes `one`, `shown`, `total`; the prompt is "Search <one>s".
+- Data test: `testCountBesideTheField`.
