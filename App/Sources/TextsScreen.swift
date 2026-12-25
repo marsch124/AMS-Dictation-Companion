@@ -9,14 +9,15 @@ import AppKit
 /// Everything dictated in the last 30 days, newest first, grouped by day.
 struct TextsScreen: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject private var search: SearchBox
     @State private var copiedID: UUID?
     @State private var confirmRemoveAll = false
 
     private var colour: Color { Part.texts.colour }
 
-    private var days: [(day: Date, entries: [TextEntry])] {
+    private func byDay(_ texts: [TextEntry]) -> [(day: Date, entries: [TextEntry])] {
         let cal = Calendar.current
-        let grouped = Dictionary(grouping: store.library.liveTexts) { cal.startOfDay(for: $0.date) }
+        let grouped = Dictionary(grouping: texts) { cal.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { (day: $0, entries: grouped[$0] ?? []) }
     }
 
@@ -43,6 +44,37 @@ struct TextsScreen: View {
     }
 
     var body: some View {
+        let all = store.library.liveTexts
+        let days = byDay(WordSearch.matches(all, search.text))
+        return VStack(spacing: 8) {
+            // 0.25: as on My words; also while it holds text, so it never vanishes full.
+            if !all.isEmpty || !search.text.isEmpty {
+                SearchField(prompt: "Search texts", colour: colour, list: "textsList").padding(.top, 8)
+            }
+            list(all: all, days: days)
+        }
+        .navigationTitle(Part.texts.title)
+        .toolbar {
+            ToolbarItem {
+                Button("Remove all") { confirmRemoveAll = true }
+                    .foregroundStyle(colour)
+                    .disabled(all.isEmpty)
+                    .accessibilityIdentifier("removeAllTexts")
+            }
+        }
+        .confirmationDialog("Remove all texts?", isPresented: $confirmRemoveAll, titleVisibility: .visible) {
+            Button("Remove all", role: .destructive) { store.removeAllTexts() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            // During a search the list is shorter than what goes: say so.
+            if !search.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(all.count == 1 ? "Your 1 text goes, also if the search hides it."
+                                    : "All \(all.count) texts go, not only the ones the search shows.")
+            }
+        }
+    }
+
+    private func list(all: [TextEntry], days: [(day: Date, entries: [TextEntry])]) -> some View {
         List {
             ForEach(days, id: \.day) { group in
                 Section {
@@ -67,22 +99,11 @@ struct TextsScreen: View {
         }
         .accessibilityIdentifier("textsList")
         .overlay {
-            if days.isEmpty {
+            if all.isEmpty {
                 Text("Nothing dictated yet.").font(.subheadline).foregroundStyle(.secondary)
+            } else if days.isEmpty {
+                NoMatchLine(what: "text", list: "textsList")
             }
-        }
-        .navigationTitle(Part.texts.title)
-        .toolbar {
-            ToolbarItem {
-                Button("Remove all") { confirmRemoveAll = true }
-                    .foregroundStyle(colour)
-                    .disabled(days.isEmpty)
-                    .accessibilityIdentifier("removeAllTexts")
-            }
-        }
-        .confirmationDialog("Remove all texts?", isPresented: $confirmRemoveAll, titleVisibility: .visible) {
-            Button("Remove all", role: .destructive) { store.removeAllTexts() }
-            Button("Cancel", role: .cancel) {}
         }
     }
 

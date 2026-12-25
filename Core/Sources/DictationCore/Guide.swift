@@ -6,8 +6,8 @@ import Foundation
 
 public enum Guide {
     /// The version the app shows and the newest release below must carry.
-    public static let appVersion = "0.24"
-    public static let date = "24 December 2026"
+    public static let appVersion = "0.25"
+    public static let date = "25 December 2026"
 
     // MARK: - How it works
 
@@ -230,6 +230,17 @@ public enum Guide {
 
     /// Newest first.
     public static let news: [Release] = [
+        Release(version: "0.25", date: "25 December 2026", items: [
+            "Your pick from the ideas: the search field of My words is now also on Texts and Short phrases, on Mac, iPhone and iPad. Before: you had to scroll through both lists.",
+            "Texts, new: Search texts at the top looks in what you dictated and in the name of the app it went to, such as Mail. The days stay as headings.",
+            "Short phrases, new: Search phrases under Add phrase looks in the short name and in the whole long text, also below its first line.",
+            "The rest is as on My words: capitals and accents do not matter, the grey cross empties the field, and a line says so when nothing matches.",
+            "Each field is empty again when you leave the page or close the window.",
+            "When you add or change a phrase that the letters in the field would hide, the field is emptied, so you see it in the list.",
+            "Mac: with letters in the field, the first Escape empties it and the next one closes the window, now on all three pages.",
+            "Texts, Remove all: during a search the question also says that every text goes, not only the ones the search shows.",
+            "How it works and Signs in this app are not changed in this version; they are brought up to date after 31 December.",
+        ]),
         Release(version: "0.24", date: "24 December 2026", items: [
             "Your two asks: a search field on My words, and Escape closes the window on the Mac.",
             "My words, new: a field Search words under the Add word button, on Mac, iPhone and iPad. Before: the only way to find a word was to scroll the whole list.",

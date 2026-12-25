@@ -14,8 +14,19 @@ final class WordSearchTests: XCTestCase {
         XCTAssertEqual(WordSearch.matches(words, " RESC ").map(\.text), ["askew"])        // by "Heard as"
         XCTAssertEqual(WordSearch.matches(words, "b").map(\.text), ["Göteborg", "Brixtorp"])   // order kept
         XCTAssertTrue(WordSearch.matches(words, "zzz").isEmpty)
-        XCTAssertTrue(WordSearch.matches([], "a").isEmpty)
+        XCTAssertTrue(WordSearch.matches([Word](), "a").isEmpty)
         XCTAssertEqual(WordSearch.matches([Word(text: "O\u{2019}Brien")], "o'br").count, 1)   // curly = straight apostrophe
+    }
+
+    func testSearchFindsTextsAndPhrases() {
+        let texts = [TextEntry(text: "Meet me in Malmö", raw: "", language: .en, style: .tidied, app: "Mail", device: "Mac", date: Date())]
+        XCTAssertEqual(WordSearch.matches(texts, "malmo").count, 1)
+        XCTAssertEqual(WordSearch.matches(texts, "mail").count, 1)      // the app it went to
+        XCTAssertEqual(WordSearch.matches(texts, "zzz").count, 0)
+        let phrases = [Phrase(name: "my address", text: "Sample Road 1\nSampletown")]
+        XCTAssertEqual(WordSearch.matches(phrases, "ADDR").count, 1)
+        XCTAssertEqual(WordSearch.matches(phrases, "sampletown").count, 1)   // also below the first line
+        XCTAssertEqual(WordSearch.matches(phrases, "").count, 1)
     }
 
     func testEscapeClearsTheSearchFirstThenClosesTheBigWindow() {

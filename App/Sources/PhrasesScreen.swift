@@ -4,12 +4,15 @@ import DictationCore
 /// "Short phrases": say a short name, get a long text.
 struct PhrasesScreen: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject private var search: SearchBox
     @State private var editing: Phrase?
 
     private var colour: Color { Part.phrases.colour }
 
     var body: some View {
-        VStack(spacing: 8) {
+        let all = store.library.livePhrases
+        let shown = WordSearch.matches(all, search.text)
+        return VStack(spacing: 8) {
             Button {
                 editing = Phrase(name: "", text: "")
             } label: {
@@ -20,8 +23,11 @@ struct PhrasesScreen: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
 
+            // 0.25: as on My words; also while it holds text, so it never vanishes full.
+            if !all.isEmpty || !search.text.isEmpty { SearchField(prompt: "Search phrases", colour: colour, list: "phrasesList") }
+
             List {
-                ForEach(store.library.livePhrases) { phrase in
+                ForEach(shown) { phrase in
                     Button { editing = phrase } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(phrase.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
@@ -36,16 +42,25 @@ struct PhrasesScreen: View {
             }
             .accessibilityIdentifier("phrasesList")
             .overlay {
-                if store.library.livePhrases.isEmpty {
+                if all.isEmpty {
                     Text("No phrases yet. Say a short name, get a long text — for example “my address”.")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).padding(24)
+                } else if shown.isEmpty {
+                    NoMatchLine(what: "phrase", list: "phrasesList")
                 }
             }
         }
         .navigationTitle(Part.phrases.title)
         .sheet(item: $editing) { phrase in
             PhraseEditor(phrase: phrase).environmentObject(store)
+        }
+        // As on My words: a phrase just saved that the search would hide empties the search.
+        .onChange(of: editing) { before, now in
+            guard now == nil, let before, !search.text.isEmpty,
+                  let saved = store.library.livePhrases.first(where: { $0.id == before.id }),
+                  WordSearch.matches([saved], search.text).isEmpty else { return }
+            search.text = ""
         }
     }
 }

@@ -446,3 +446,13 @@ Mac only. Build 52.
 - Second look at the fixes, also fixed: the key watcher (`KeyTap`, listen-only) can end the dictation before the window's monitor sees the same Escape, so `MacController.escapeStoppedAt` stamps that press and the monitor treats 0.5 s after it as still dictating; the search field stays while it holds text even when the last word is removed.
 - Data tests: `WordSearchTests` (search rule; Escape rule). No screen test added (no new screen).
 - How it works and Signs in this app are not updated (paused until 31 Dec 2026); owed then: one line on the search in the part My words and Short phrases, the magnifying glass and grey cross in Signs, Escape in the Mac part.
+
+## 0.25 (59) — 25 Dec 2026
+- His pick of the ideas after 0.24: the same search field on Texts and Short phrases (Mac, iPhone, iPad).
+- `SearchField` and `NoMatchLine` (SearchField.swift) are shared by the three pages; ids `<list>.search`, `<list>.search.clear`, `<list>.noMatch` with list = `wordsList`, `textsList`, `phrasesList`. The magnifying glass has the page's colour. The field shows when the list holds something or the field holds text.
+- `WordSearchBox` is now `SearchBox`: one typed text for all pages, emptied by `RootView` at every change of part and when the window closes.
+- Rules (Core, `WordSearch.matches`): texts = the text or the app's name; phrases = the short name or the whole text; words as in 0.24. Same folding (capitals, accents, width, curly apostrophe), order kept.
+- Texts: "Search texts" stands above the list; day headings only for days with a match. "Remove all" still removes every text; its question then says "All N texts go, not only the ones the search shows." It stays enabled when nothing matches.
+- Short phrases: "Search phrases" under Add phrase; a saved phrase the search would hide empties the search.
+- Escape (Mac): first press empties the field on all three pages.
+- Data test: `testSearchFindsTextsAndPhrases`. How it works and Signs are owed after 31 Dec (with those of 0.24).

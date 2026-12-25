@@ -9,7 +9,7 @@ final class AppModel {
     let store: Store
     let dictation: Dictation
     let router = Router()
-    let search = WordSearchBox()
+    let search = SearchBox()
     #if os(macOS)
     let mac: MacController
     let whisper = Whisper()
@@ -26,10 +26,11 @@ final class AppModel {
     }
 }
 
-/// 0.24: what is typed in the search field on My words. Its own object: the Escape key (Mac) must be able to
+/// 0.24: what is typed in the search field (My words; 0.25 also Texts and Short phrases). One for all pages, emptied
+/// when the page changes. Its own object: the Escape key (Mac) must be able to
 /// empty it, and typing must not redraw the menu-bar menu, which watches the Router.
 @MainActor
-final class WordSearchBox: ObservableObject {
+final class SearchBox: ObservableObject {
     /// `-search:bri` fills the field at start (pictures and the Escape check).
     @Published var text = Launch.value("search") ?? ""
 }

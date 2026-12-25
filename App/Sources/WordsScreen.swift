@@ -4,37 +4,10 @@ import DictationCore
 /// "My words": names and special words that must be spelled exactly right.
 struct WordsScreen: View {
     @EnvironmentObject var store: Store
-    @EnvironmentObject private var search: WordSearchBox
+    @EnvironmentObject private var search: SearchBox
     @State private var editing: Word?
 
     private var colour: Color { Part.words.colour }
-
-    /// 0.24: a field to find a word, by itself or by what it was heard as. Only when there are words.
-    private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").foregroundStyle(colour)
-            TextField("Search words", text: $search.text)
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                #endif
-                .accessibilityIdentifier("wordsList.search")
-            if !search.text.isEmpty {
-                Button { search.text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
-                .accessibilityIdentifier("wordsList.search.clear")
-            }
-        }
-        .font(.body)
-        .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
-        .padding(.horizontal, 12)
-    }
 
     var body: some View {
         // The sorted list once per redraw, not once per use: it is sorted anew each time it is asked for.
@@ -52,7 +25,7 @@ struct WordsScreen: View {
             .padding(.top, 8)
 
             // Also while it holds text: the last word can be removed during a search, and the field must not vanish full.
-            if !all.isEmpty || !search.text.isEmpty { searchField }
+            if !all.isEmpty || !search.text.isEmpty { SearchField(prompt: "Search words", colour: colour, list: "wordsList") }
 
             List {
                 ForEach(shown) { word in
@@ -83,10 +56,7 @@ struct WordsScreen: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).padding(24)
                 } else if shown.isEmpty {
-                    Text("No word matches \u{201C}\(search.text.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center).padding(24)
-                        .accessibilityIdentifier("wordsList.noMatch")
+                    NoMatchLine(what: "word", list: "wordsList")
                 }
             }
             Text("The listening learns these words from your next dictation on.")

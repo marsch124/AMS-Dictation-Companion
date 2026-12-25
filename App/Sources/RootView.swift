@@ -5,7 +5,7 @@ import DictationCore
 struct RootView: View {
     @EnvironmentObject private var router: Router
     @EnvironmentObject private var store: Store
-    @EnvironmentObject private var search: WordSearchBox
+    @EnvironmentObject private var search: SearchBox
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var width
     #endif
@@ -28,9 +28,9 @@ struct RootView: View {
             #endif
         }
         .tint(router.part.colour)
-        // 0.24: leaving My words, or closing the window, empties its search — coming back always shows every word.
+        // 0.24: leaving a page, or closing the window, empties its search — coming back always shows the whole list.
         // Here and not in the page's own onDisappear: on the Mac that one also runs once while the window is built.
-        .onChange(of: router.part) { _, part in if part != .words { search.text = "" } }
+        .onChange(of: router.part) { search.text = "" }
         .onDisappear { search.text = "" }
         #if os(iOS)
         // 0.4: the keyboard opens the app with amsdictation://keyboard?style=… → listen at once on a full page.

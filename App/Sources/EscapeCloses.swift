@@ -2,7 +2,7 @@
 import AppKit
 import DictationCore
 
-/// 0.24, his ask: Escape closes the big window. With text in the search field on My words the first press
+/// 0.24, his ask: Escape closes the big window. With text in a page's search field the first press
 /// empties the field and the next one closes. Small windows and pop-up forms keep their own Cancel.
 /// The rule itself is `EscapeKey.action` (Core, tested); this only reads the window and does what it says.
 @MainActor
@@ -36,7 +36,7 @@ enum EscapeCloses {
             // Also "just stopped by this very press": the key watcher can run before this one and end the dictation first.
             dictating: model.dictation.phase == .listening || model.dictation.phase == .working
                 || ProcessInfo.processInfo.systemUptime - model.mac.escapeStoppedAt < 0.5,
-            searching: model.router.part == .words && !model.search.text.isEmpty)
+            searching: [.words, .texts, .phrases].contains(model.router.part) && !model.search.text.isEmpty)
         // A held key repeats: it must not empty the search and close the window in one go.
         if event.isARepeat { return action != .pass }
         switch action {
